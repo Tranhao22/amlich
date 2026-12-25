@@ -29,8 +29,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Chạy kiểm thử tự động thuật toán Âm lịch & Ghi chú
-        run: node --test tests/lunar.test.mjs tests/storage.test.mjs
+      - name: Chạy toàn bộ kiểm thử tự động
+        run: node --test "tests/*.test.mjs"
 
       - name: Cấu hình GitHub Pages
         uses: actions/configure-pages@v5

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'amlich-pwa-v1.0.1';
+const CACHE_NAME = 'amlich-pwa-v1.1.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const CORE_ASSETS = [
   './css/styles.css',
   './js/config.js',
   './js/lunar.js',
+  './js/rrule.js',
   './js/storage.js',
   './js/gcal.js',
   './js/notifications.js',
@@ -18,8 +19,11 @@ const CORE_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
+  // cache: 'reload' để không lấy nhầm file cũ còn trong HTTP cache khi vừa phát hành bản mới
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(CORE_ASSETS.map((path) => new Request(path, { cache: 'reload' })))
+    )
   );
   self.skipWaiting();
 });

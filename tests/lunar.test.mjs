@@ -82,3 +82,16 @@ test('Kiểm chứng chi tiết ngày 25/12/2026 & ngày Giao Thừa 2026', () =
   const giaoThua = getDayDetails(16, 2, 2026);
   assert.ok(giaoThua.holidays.some((h) => h.name.includes('Giao Thừa')));
 });
+
+test('Không có ngày Âm nào bằng 0 (7/5/2054, 9/4/2062)', () => {
+  const a = convertSolar2Lunar(7, 5, 2054);
+  assert.deepEqual([a.day, a.month], [30, 3]);
+  const b = convertSolar2Lunar(9, 4, 2062);
+  assert.deepEqual([b.day, b.month], [30, 2]);
+});
+
+test('Ngày Văn hóa Việt Nam 24/11 chỉ hiện từ năm 2026', () => {
+  const names = (year) => getDayDetails(24, 11, year).holidays.map((h) => h.name);
+  assert.ok(names(2026).includes('Ngày Văn hóa Việt Nam'));
+  assert.ok(!names(2025).includes('Ngày Văn hóa Việt Nam'));
+});

@@ -69,6 +69,7 @@ const SOLAR_HOLIDAYS = {
   '2-9': { name: 'Quốc khánh Việt Nam', major: true },
   '20-10': { name: 'Ngày Phụ nữ Việt Nam', major: false },
   '20-11': { name: 'Ngày Nhà giáo Việt Nam', major: false },
+  '24-11': { name: 'Ngày Văn hóa Việt Nam', major: true, since: 2026 },
   '24-12': { name: 'Đêm Giáng sinh', major: false },
   '25-12': { name: 'Lễ Giáng sinh', major: false }
 };
@@ -223,9 +224,12 @@ export function getLeapMonthOffset(a11, timeZone = DEFAULT_TZ) {
 export function convertSolar2Lunar(dd, mm, yy, timeZone = DEFAULT_TZ) {
   const dayNumber = jdFromDate(dd, mm, yy);
   const k = INT((dayNumber - 2415021.076998695) / 29.530588853);
-  let monthStart = getNewMoonDay(k + 1, timeZone);
-  if (monthStart > dayNumber) {
-    monthStart = getNewMoonDay(k, timeZone);
+  // k chỉ là ước lượng theo tháng trung bình, có thể lệch 1 tháng nên lùi dần tới tháng chứa ngày này
+  let monthIndex = k + 1;
+  let monthStart = getNewMoonDay(monthIndex, timeZone);
+  while (monthStart > dayNumber) {
+    monthIndex--;
+    monthStart = getNewMoonDay(monthIndex, timeZone);
   }
   let a11 = getLunarMonth11(yy, timeZone);
   let b11 = a11;
@@ -391,9 +395,9 @@ export function getDayQuality(lunarMonth, jd) {
  */
 export function getHolidaysForDate(dd, mm, yy, lunarInfo) {
   const holidays = [];
-  const solarKey = `${dd}-${mm}`;
-  if (SOLAR_HOLIDAYS[solarKey]) {
-    holidays.push({ ...SOLAR_HOLIDAYS[solarKey], type: 'solar' });
+  const solarHoliday = SOLAR_HOLIDAYS[`${dd}-${mm}`];
+  if (solarHoliday && yy >= (solarHoliday.since ?? 0)) {
+    holidays.push({ ...solarHoliday, type: 'solar' });
   }
   if (!lunarInfo.isLeap) {
     const lunarKey = `${lunarInfo.day}-${lunarInfo.month}`;

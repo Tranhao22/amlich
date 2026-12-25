@@ -1,6 +1,6 @@
 # Lịch Âm Dương & Ghi Chú Gia Đình (PWA)
 
-Ứng dụng web xem **Âm lịch Việt Nam** và **Dương lịch** xen kẽ, hỗ trợ ghi chú theo ngày Dương / lặp lại theo ngày Âm (ngày giỗ, rằm, mùng 1), đồng bộ 2 chiều với **Google Calendar**, cài đặt được như app gốc (**PWA**) trên iPhone (iOS), Android và máy tính, triển khai miễn phí trên **GitHub Pages**.
+Ứng dụng web xem **Âm lịch Việt Nam** và **Dương lịch** xen kẽ, hỗ trợ ghi chú theo ngày Dương / lặp lại theo ngày Âm (ngày giỗ, rằm, mùng 1), kết nối với **Google Calendar**, cài đặt được như app gốc (**PWA**) trên iPhone (iOS), Android và máy tính, triển khai miễn phí trên **GitHub Pages**.
 
 ## Tính năng chính
 
@@ -12,10 +12,11 @@
   - Thêm, sửa, xóa ghi chú ngay trên từng ngày.
   - Hỗ trợ lặp lại: *Không lặp*, *Hàng năm theo Dương lịch*, *Hàng năm theo Âm lịch* (ngày giỗ, sinh nhật âm), *Hàng tháng theo Âm lịch* (cúng Mùng 1, Rằm).
   - Xuất/nhập sao lưu dữ liệu `.json` và xuất/nhập lịch `.ics`.
-- **Tích hợp Google Calendar (Xen kẽ & 2 chiều)**:
+- **Tích hợp Google Calendar**:
   - Đăng nhập Google an toàn bằng OAuth 2.0 (Google Identity Services) — không cần backend server.
   - Chọn nhiều lịch (lịch cá nhân, lịch chung của 2 vợ chồng) hiển thị xen kẽ ngay trên lưới lịch Âm - Dương.
   - Đẩy ghi chú (kể cả ghi chú Âm lịch cho nhiều năm tới) sang Google Calendar kèm thời gian nhắc để điện thoại tự đổ chuông chuẩn giờ.
+  - Sửa hoặc xóa ghi chú đã đẩy thì sự kiện trên Google được cập nhật hoặc gỡ theo; nếu chưa đăng nhập, thay đổi được giữ lại và gửi ở lần kết nối sau. Sửa trực tiếp trên Google Calendar **không** đổi ngược lại ghi chú trong app.
 - **PWA Offline-first (Thêm vào màn hình chính)**:
   - Hoạt động mượt ngay cả khi không có mạng nhờ Service Worker cache.
   - Tự động gợi ý cài đặt chuẩn cho cả Android/Chrome và iPhone/Safari.
@@ -36,11 +37,13 @@
 
 ## Chạy thử & Kiểm thử tại máy cục bộ
 
-Kiểm thử độ chính xác thuật toán Âm lịch Việt Nam:
+Chạy toàn bộ kiểm thử (cần Node.js 22 trở lên):
 
 ```bash
-node --test tests/lunar.test.mjs
+node --test "tests/*.test.mjs"
 ```
+
+Khi phát hành bản mới, tăng `APP_VERSION` trong `js/config.js` và `CACHE_NAME` trong `sw.js` cùng lúc; thêm file JS mới thì thêm vào `CORE_ASSETS` trong `sw.js`.
 
 Chạy máy chủ web cục bộ để xem trên trình duyệt:
 

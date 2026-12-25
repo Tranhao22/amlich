@@ -174,19 +174,18 @@ export async function checkAndTriggerNotifications({ notes, externalEvents, sett
       continue;
     }
 
-    // Nhắc sự kiện có giờ cụ thể hôm nay trước remindMinutes
-    if (item.dayLabel === 'Hôm nay') {
-      const [hh, mm] = item.time.split(':').map(Number);
-      const targetMin = (hh || 0) * 60 + (mm || 0);
-      const lead = Number(item.remindMinutes ?? 30);
-      if (nowMinutes >= targetMin - lead && nowMinutes <= targetMin + 15) {
-        await sendBrowserNotification(
-          `Sắp đến giờ (${item.time}): ${item.title}`,
-          `Nguồn: ${item.badge}`,
-          item.key
-        );
-        markNotified(item.key);
-      }
+    // Nhắc sự kiện có giờ cụ thể trước remindMinutes (tính cả sự kiện ngày mai, ví dụ nhắc trước 1 ngày)
+    const [hh, mm] = item.time.split(':').map(Number);
+    const isTomorrow = item.dayLabel === 'Ngày mai';
+    const minutesLeft = (isTomorrow ? 1440 : 0) + hh * 60 + mm - nowMinutes;
+    const lead = Number(item.remindMinutes ?? 30);
+    if (minutesLeft <= lead && minutesLeft >= -15) {
+      await sendBrowserNotification(
+        isTomorrow ? `Ngày mai ${item.time}: ${item.title}` : `Sắp đến giờ (${item.time}): ${item.title}`,
+        `Nguồn: ${item.badge}`,
+        item.key
+      );
+      markNotified(item.key);
     }
   }
 }

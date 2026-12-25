@@ -89,13 +89,18 @@ amlich/
 ├── js/
 │   ├── config.js                   # Cấu hình mặc định (Google Client ID tùy chọn, phiên bản)
 │   ├── lunar.js                    # Động cơ tính Âm lịch Việt Nam (UTC+7), Can Chi, Tiết khí, Hoàng đạo, Ngày lễ
+│   ├── rrule.js                    # Đọc ngày giờ & khai triển sự kiện lặp (RRULE) trong file .ics
 │   ├── storage.js                  # Quản lý ghi chú, cài đặt, cache Google Calendar, Export/Import JSON & ICS
 │   ├── gcal.js                     # Kết nối Google Calendar API v3 (OAuth 2.0 GIS), đọc/ghi 2 chiều, parser ICS
 │   ├── notifications.js            # Quản lý thông báo trình duyệt, nhắc Mùng 1/Rằm, nhắc sự kiện sắp tới
 │   └── app.js                      # Bộ điều phối giao diện, lưới lịch, tìm kiếm, đổi ngày, PWA install prompt
 ├── icons/                          # Bộ biểu tượng PWA chuẩn PNG & SVG (180, 192, 512, maskable)
 ├── tests/
-│   └── lunar.test.mjs              # Bộ test tự động kiểm chứng độ chính xác Âm lịch Việt Nam
+│   ├── lunar.test.mjs              # Độ chính xác Âm lịch Việt Nam
+│   ├── storage.test.mjs            # Ngày lặp, sao lưu, nhập/xuất .ics
+│   ├── gcal.test.mjs               # Đẩy / sửa / xóa sự kiện với Google Calendar giả lập
+│   ├── notifications.test.mjs      # Thời điểm nhắc trong app
+│   └── pwa.test.mjs                # Phiên bản cache & danh sách file offline
 ├── docs/
 │   ├── PROJECT_ANALYSIS.md         # Tài liệu phân tích dự án (file này)
 │   └── GOOGLE_CALENDAR_SETUP.md    # Hướng dẫn cấu hình Google Cloud OAuth & Apps Script Telegram
@@ -120,11 +125,13 @@ amlich/
   "lunarLeap": false,               // true nếu thuộc tháng nhuận
   "repeat": "yearly_lunar",         // "none" | "yearly_solar" | "yearly_lunar" | "monthly_lunar"
   "time": "08:00",                  // Giờ nhắc (tùy chọn)
-  "remindMinutes": 60,              // Số phút nhắc trước (0, 15, 30, 60, 1440)
+  "remindMinutes": 60,              // Số phút nhắc trước: có giờ (0, 15, 30, 60, 1440); cả ngày, tính từ 00:00 (240, 960, 2400)
   "color": "#c83e3b",               // Màu phân loại
   "category": "gia-dinh",           // "gia-dinh" | "ca-nhan" | "cong-viec" | "le-gio"
   "gcalEventId": null,              // ID sự kiện Google Calendar nếu đã đẩy 2 chiều
   "gcalCalendarId": null,           // Calendar ID nơi sự kiện được lưu
+  "gcalPending": false,             // true: có thay đổi chưa gửi lên Google, sẽ gửi ở lần đồng bộ kế tiếp
+  "gcalSyncedUntil": null,          // Ngày cuối cùng đã đẩy (ghi chú lặp tự đẩy tiếp khi còn dưới 6 tháng)
   "createdAt": 1735100000000,
   "updatedAt": 1735100000000
 }

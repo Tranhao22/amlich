@@ -2,16 +2,21 @@
  * Tích hợp Google Calendar API v3 (OAuth 2.0 Client-side - Google Identity Services)
  * - Hoạt động hoàn toàn phía trình duyệt trên GitHub Pages (không cần backend server)
  * - Hỗ trợ đọc nhiều lịch cùng lúc (Lịch cá nhân + Lịch Gia Đình dùng chung 2 vợ chồng)
- * - Hỗ trợ tạo sự kiện 2 chiều lên Google Calendar kèm thời gian nhắc để điện thoại tự đổ chuông
+ * - Đẩy ghi chú lên Google Calendar kèm thời gian nhắc để điện thoại tự đổ chuông;
+ *   sửa / xóa ghi chú thì sự kiện tương ứng cũng được cập nhật / gỡ theo
  */
 
 import { APP_CONFIG } from './config.js';
-import { formatIsoDate } from './lunar.js';
-import { expandNoteOccurrences } from './storage.js';
+import { formatIsoDate, getTodaySolar } from './lunar.js';
+import { expandNoteOccurrences, getRemindMinutes } from './storage.js';
 
 const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 const GCAL_API_BASE = 'https://www.googleapis.com/calendar/v3';
 const TOKEN_SESSION_KEY = 'amlich_gcal_token_session_v1';
+
+// Mã ghi chú gắn vào từng sự kiện (extendedProperties.private) để tìm lại khi sửa / xóa
+const NOTE_ID_PROP = 'amlichNoteId';
+const APP_MARKER = 'Tạo từ Lịch Âm Dương PWA';
 
 let gisLoadPromise = null;
 let tokenClient = null;
@@ -174,18 +179,35 @@ async function gcalFetch(path, options = {}) {
   }
   if (!resp.ok) {
     const errBody = await resp.json().catch(() => ({}));
-    throw new Error(errBody?.error?.message || `Lỗi Google Calendar API (${resp.status})`);
+    const err = new Error(errBody?.error?.message || `Lỗi Google Calendar API (${resp.status})`);
+    err.status = resp.status;
+    throw err;
   }
   if (resp.status === 204) return null;
   return resp.json();
+}
+
+/** Lấy đủ mọi trang của một danh sách. `path` phải có sẵn ít nhất 1 tham số truy vấn. */
+async function gcalList(path) {
+  const items = [];
+  let pageToken = '';
+  do {
+    const data = await gcalFetch(path + (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''));
+    items.push(...(data?.items || []));
+    pageToken = data?.nextPageToken || '';
+  } while (pageToken);
+  return items;
+}
+
+function eventsPath(calendarId, eventId = '') {
+  return `/calendars/${encodeURIComponent(calendarId)}/events${eventId ? `/${encodeURIComponent(eventId)}` : ''}`;
 }
 
 /**
  * Lấy danh sách tất cả lịch trên tài khoản Google (bao gồm lịch dùng chung gia đình)
  */
 export async function fetchGoogleCalendars() {
-  const data = await gcalFetch('/users/me/calendarList?minAccessRole=reader');
-  const items = Array.isArray(data?.items) ? data.items : [];
+  const items = await gcalList('/users/me/calendarList?minAccessRole=reader');
   return items.map((c) => ({
     id: c.id,
     summary: c.summaryOverride || c.summary || 'Không tên',
@@ -201,6 +223,7 @@ export async function fetchGoogleCalendars() {
  */
 function normalizeGoogleEvent(item, calendarMeta) {
   const isAllDay = Boolean(item.start?.date && !item.start?.dateTime);
+  const noteId = item.extendedProperties?.private?.[NOTE_ID_PROP] || '';
   const results = [];
 
   if (isAllDay) {
@@ -215,6 +238,7 @@ function normalizeGoogleEvent(item, calendarMeta) {
       results.push({
         id: `${item.id}_${i}`,
         rawEventId: item.id,
+        noteId,
         calendarId: calendarMeta.id,
         calendarName: calendarMeta.summary,
         color: calendarMeta.color || '#2563eb',
@@ -235,6 +259,7 @@ function normalizeGoogleEvent(item, calendarMeta) {
     results.push({
       id: item.id,
       rawEventId: item.id,
+      noteId,
       calendarId: calendarMeta.id,
       calendarName: calendarMeta.summary,
       color: calendarMeta.color || '#2563eb',
@@ -272,11 +297,9 @@ export async function fetchGoogleEvents(calendars, selectedIds, year, month) {
 
   const allEvents = [];
   await Promise.all(targets.map(async (cal) => {
-    const encodedId = encodeURIComponent(cal.id);
-    const data = await gcalFetch(
-      `/calendars/${encodedId}/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin=${timeMin}&timeMax=${timeMax}`
+    const items = await gcalList(
+      `${eventsPath(cal.id)}?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${timeMin}&timeMax=${timeMax}`
     );
-    const items = Array.isArray(data?.items) ? data.items : [];
     for (const item of items) {
       if (item.status === 'cancelled') continue;
       allEvents.push(...normalizeGoogleEvent(item, cal));
@@ -287,66 +310,121 @@ export async function fetchGoogleEvents(calendars, selectedIds, year, month) {
   return allEvents;
 }
 
-/**
- * Đẩy một ghi chú lên Google Calendar kèm thông báo nhắc giờ (popup reminder)
- * Để ứng dụng Google Calendar trên điện thoại tự bắn thông báo đúng giờ!
- */
-export async function createGoogleCalendarEvent(calendarId, { title, description, solarDate, time, remindMinutes = 30 }) {
-  const targetId = encodeURIComponent(calendarId || 'primary');
-  const body = {
-    summary: title,
-    description: description ? `${description}\n\n— Tạo từ Lịch Âm Dương PWA` : 'Tạo từ Lịch Âm Dương PWA'
-  };
+/* ==================== ĐẨY GHI CHÚ LÊN GOOGLE CALENDAR ==================== */
 
-  if (time) {
-    const [hh, mm] = time.split(':').map(Number);
-    const [y, m, d] = solarDate.split('-').map(Number);
-    const startDt = new Date(y, m - 1, d, hh || 8, mm || 0, 0);
-    const endDt = new Date(startDt.getTime() + 60 * 60 * 1000);
-    body.start = { dateTime: startDt.toISOString() };
-    body.end = { dateTime: endDt.toISOString() };
-  } else {
-    const [y, m, d] = solarDate.split('-').map(Number);
-    const nextDt = new Date(y, m - 1, d + 1);
-    body.start = { date: solarDate };
-    body.end = { date: formatIsoDate(nextDt.getFullYear(), nextDt.getMonth() + 1, nextDt.getDate()) };
-  }
-
-  if (Number(remindMinutes) >= 0) {
-    body.reminders = {
-      useDefault: false,
-      overrides: [{ method: 'popup', minutes: Number(remindMinutes) }]
-    };
-  }
-
-  return gcalFetch(`/calendars/${targetId}/events`, {
-    method: 'POST',
-    body: JSON.stringify(body)
-  });
-}
-
-/**
- * Đẩy ghi chú lặp theo Ngày Âm (ví dụ Ngày Giỗ) cho N năm tới lên Google Calendar
- * giúp điện thoại tự động nhắc đúng ngày Dương lịch từng năm!
- */
-export async function pushNoteToGoogleCalendar(calendarId, note, yearsAhead = 3) {
-  const occurrences = expandNoteOccurrences(note, new Date().getFullYear(), yearsAhead);
-  const created = [];
+function buildEventBody(note, isoDate) {
   const lunarTag = note.repeat === 'yearly_lunar'
     ? ` (ÂL ${note.lunarDay}/${note.lunarMonth})`
     : note.repeat === 'monthly_lunar'
       ? ` (ÂL ngày ${note.lunarDay})`
       : '';
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const body = {
+    summary: `${note.title}${lunarTag}`,
+    description: note.description ? `${note.description}\n\n— ${APP_MARKER}` : APP_MARKER,
+    reminders: {
+      useDefault: false,
+      overrides: [{ method: 'popup', minutes: getRemindMinutes(note) }]
+    },
+    extendedProperties: { private: { [NOTE_ID_PROP]: note.id } }
+  };
 
-  for (const isoDate of occurrences) {
-    const ev = await createGoogleCalendarEvent(calendarId, {
-      title: `${note.title}${lunarTag}`,
-      description: note.description,
-      solarDate: isoDate,
-      time: note.time,
-      remindMinutes: note.remindMinutes
-    });
-    created.push(ev);
+  if (note.time) {
+    const [hh, mm] = note.time.split(':').map(Number);
+    body.start = { dateTime: new Date(y, m - 1, d, hh, mm).toISOString() };
+    body.end = { dateTime: new Date(y, m - 1, d, hh + 1, mm).toISOString() };
+  } else {
+    const nextDt = new Date(y, m - 1, d + 1);
+    body.start = { date: isoDate };
+    body.end = { date: formatIsoDate(nextDt.getFullYear(), nextDt.getMonth() + 1, nextDt.getDate()) };
   }
-  return created;
+  return body;
+}
+
+function getEventDate(item) {
+  if (item.start?.date) return item.start.date;
+  const dt = new Date(item.start?.dateTime);
+  return formatIsoDate(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+}
+
+const isGone = (err) => err.status === 404 || err.status === 410;
+
+async function deleteEvents(calendarId, events) {
+  for (const ev of events) {
+    try {
+      await gcalFetch(eventsPath(calendarId, ev.id), { method: 'DELETE' });
+    } catch (err) {
+      if (!isGone(err)) throw err; // Đã bị xóa trên Google từ trước thì coi như xong
+    }
+  }
+}
+
+/**
+ * Sự kiện do bản 1.0 đẩy lên chưa gắn mã ghi chú: tìm lại từ ID sự kiện đầu tiên đã lưu.
+ * Chỉ ghi chú lặp theo Âm lịch mới có thêm các sự kiện cùng tên ở những lần kế tiếp.
+ */
+async function listLegacyEvents(calendarId, firstEventId) {
+  let first;
+  try {
+    first = await gcalFetch(eventsPath(calendarId, firstEventId));
+  } catch (err) {
+    if (isGone(err)) return [];
+    throw err;
+  }
+  const isUntagged = (ev) => !ev.extendedProperties?.private?.[NOTE_ID_PROP];
+  if (first.status === 'cancelled' || !isUntagged(first)) return [];
+  if (!/ \(ÂL .+\)$/.test(first.summary || '')) return [first];
+
+  const found = await gcalList(`${eventsPath(calendarId)}?singleEvents=true&q=${encodeURIComponent(first.summary)}`);
+  const siblings = found.filter((ev) => ev.id !== first.id
+    && ev.summary === first.summary
+    && ev.description?.includes(APP_MARKER)
+    && isUntagged(ev));
+  return [first, ...siblings];
+}
+
+/** Mọi sự kiện trên Google thuộc về một ghi chú */
+async function listNoteEvents(calendarId, noteId, firstEventId) {
+  const filter = encodeURIComponent(`${NOTE_ID_PROP}=${noteId}`);
+  const tagged = await gcalList(`${eventsPath(calendarId)}?singleEvents=true&privateExtendedProperty=${filter}`);
+  if (!firstEventId || tagged.some((ev) => ev.id === firstEventId)) return tagged;
+  return [...tagged, ...await listLegacyEvents(calendarId, firstEventId)];
+}
+
+/**
+ * Làm cho sự kiện trên Google khớp với ghi chú: tạo phần còn thiếu, cập nhật phần đã có, gỡ phần thừa.
+ * Gọi lại bao nhiêu lần cũng không sinh sự kiện trùng. Lần nhắc đã qua của ghi chú lặp được giữ nguyên.
+ * @returns {{ eventIds: string[], syncedUntil: string | null }}
+ */
+export async function syncNoteToGoogleCalendar(calendarId, note, todayIso = getTodaySolar().iso) {
+  const existing = await listNoteEvents(calendarId, note.id, note.gcalEventId);
+  const isRecurring = Boolean(note.repeat) && note.repeat !== 'none';
+  const dates = expandNoteOccurrences(note, todayIso, note.repeat === 'monthly_lunar' ? 1 : 3);
+
+  const eventIds = [];
+  for (const isoDate of dates) {
+    const body = JSON.stringify(buildEventBody(note, isoDate));
+    const match = existing.find((ev) => getEventDate(ev) === isoDate
+      && Boolean(ev.start?.dateTime) === Boolean(note.time)
+      && !eventIds.includes(ev.id));
+    const saved = match
+      ? await gcalFetch(eventsPath(calendarId, match.id), { method: 'PATCH', body })
+      : await gcalFetch(eventsPath(calendarId), { method: 'POST', body });
+    eventIds.push(match?.id || saved.id);
+  }
+
+  // Gỡ phần thừa sau cùng: nếu lỗi giữa chừng thì dư lời nhắc chứ không bị thiếu
+  await deleteEvents(calendarId, existing.filter((ev) => !eventIds.includes(ev.id)
+    && (!isRecurring || getEventDate(ev) >= todayIso)));
+
+  return { eventIds, syncedUntil: dates.at(-1) || null };
+}
+
+/** Gỡ toàn bộ sự kiện của một ghi chú đã xóa */
+export async function deleteNoteFromGoogleCalendar({ calendarId, noteId, eventId }) {
+  try {
+    await deleteEvents(calendarId, await listNoteEvents(calendarId, noteId, eventId));
+  } catch (err) {
+    if (!isGone(err)) throw err; // Lịch không còn tồn tại
+  }
 }

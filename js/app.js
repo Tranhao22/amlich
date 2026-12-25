@@ -14,31 +14,41 @@ import {
 } from './lunar.js';
 
 import {
+  ALL_DAY_REMIND_OPTIONS,
   NOTE_COLORS,
+  TIMED_REMIND_OPTIONS,
   clearGCalCache,
   deleteNote,
+  doesNoteMatchDate,
   exportBackupJson,
   exportNotesToIcs,
   getNotesForDate,
+  getRemindMinutes,
   importBackupJson,
   loadGCalCache,
   loadIcsEvents,
   loadNotes,
+  loadPendingGCalDeletes,
   loadSettings,
+  mergeIcsEvents,
   parseIcsText,
+  queueGCalDelete,
+  removePendingGCalDelete,
   saveGCalCache,
   saveIcsEvents,
   saveSettings,
+  updateNoteFields,
   upsertNote
 } from './storage.js';
 
 import {
+  deleteNoteFromGoogleCalendar,
   fetchGoogleCalendars,
   fetchGoogleEvents,
   isGoogleSignedIn,
-  pushNoteToGoogleCalendar,
   signInGoogle,
-  signOutGoogle
+  signOutGoogle,
+  syncNoteToGoogleCalendar
 } from './gcal.js';
 
 import {
@@ -56,6 +66,7 @@ const state = {
   viewYear: today.year,
   viewMonth: today.month, // 1..12
   selectedIso: today.iso,
+  todayIso: today.iso,
   settings: loadSettings(),
   notes: loadNotes(),
   gcalCache: loadGCalCache(),
@@ -105,8 +116,19 @@ function downloadTextFile(filename, content, mimeType) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Sự kiện do chính ghi chú trên máy này đẩy lên và vẫn khớp ngày giờ -> đã hiện dưới dạng ghi chú */
+function isShownAsNote(ev, notesById) {
+  const note = ev.noteId ? notesById.get(ev.noteId) : null;
+  if (!note || (note.time || '') !== (ev.time || '')) return false;
+  const { year, month, day } = parseIsoDate(ev.date);
+  return doesNoteMatchDate(note, day, month, year, convertSolar2Lunar(day, month, year));
+}
+
 function getAllExternalEvents() {
-  const gcalEvents = Array.isArray(state.gcalCache.events) ? state.gcalCache.events : [];
+  const notesById = new Map(state.notes.map((n) => [n.id, n]));
+  const deletingIds = new Set(loadPendingGCalDeletes().map((x) => x.noteId));
+  const gcalEvents = (state.gcalCache.events || [])
+    .filter((ev) => !deletingIds.has(ev.noteId) && !isShownAsNote(ev, notesById));
   const icsEvents = Array.isArray(state.icsEvents) ? state.icsEvents : [];
   return [...gcalEvents, ...icsEvents];
 }
@@ -240,11 +262,9 @@ function renderCalendarGrid() {
     btn.dataset.iso = iso;
 
     const isSpecialLunar = details.lunar.isMung1 || details.lunar.isRam;
-    const lunarBadgeText = details.lunar.isMung1
-      ? `M1/${details.lunar.month}${details.lunar.isLeap ? 'N' : ''}`
-      : details.lunar.isRam
-        ? `Rằm`
-        : details.lunar.shortLabel;
+    const lunarBadgeText = details.lunar.isRam ? 'Rằm' : details.lunar.shortLabel;
+    // Chữ "M" (Mùng) ẩn trên điện thoại vì ô hẹp, tránh cắt "1/11" thành "1/1"
+    const lunarPrefix = details.lunar.isMung1 ? '<span class="lunar-prefix">M</span>' : '';
 
     // Xây dựng danh sách preview cho desktop & chấm tròn cho mobile
     const previewItems = [];
@@ -271,7 +291,7 @@ function renderCalendarGrid() {
     btn.innerHTML = `
       <div class="day-top-row">
         <span class="solar-num">${cDay}</span>
-        <span class="lunar-num${isSpecialLunar ? ' special' : ''}">${escapeHtml(lunarBadgeText)}</span>
+        <span class="lunar-num${isSpecialLunar ? ' special' : ''}">${lunarPrefix}${escapeHtml(lunarBadgeText)}</span>
       </div>
       ${details.quality.isHoangDao ? '<span class="hoang-dao-star" title="Ngày Hoàng đạo">✦</span>' : ''}
       <div class="cell-events">
@@ -383,6 +403,13 @@ function renderSelectedDayPanel() {
     return;
   }
 
+  const gcalBadge = (n) => {
+    if (n.gcalPending) return '<span class="badge">⏳ Chờ cập nhật Google Cal</span>';
+    if (!n.gcalEventId) return '';
+    const until = n.repeat !== 'none' && n.gcalSyncedUntil ? ` đến ${n.gcalSyncedUntil.split('-').reverse().join('/')}` : '';
+    return `<span class="badge badge-gcal">Đã đẩy Google Cal${escapeHtml(until)}</span>`;
+  };
+
   const repeatLabel = (rep) => {
     if (rep === 'yearly_lunar') return 'Lặp hàng năm (Âm lịch)';
     if (rep === 'monthly_lunar') return 'Lặp hàng tháng (Âm lịch)';
@@ -402,12 +429,12 @@ function renderSelectedDayPanel() {
           <div class="event-badges">
             <span class="badge">${n.time ? `🕒 ${escapeHtml(n.time)}` : 'Cả ngày'}</span>
             ${repText ? `<span class="badge badge-lunar">🔁 ${escapeHtml(repText)}</span>` : '<span class="badge">📝 Ghi chú</span>'}
-            ${n.gcalEventId ? '<span class="badge badge-gcal">Đã đẩy Google Cal</span>' : ''}
+            ${gcalBadge(n)}
           </div>
           ${n.description ? `<p class="event-desc">${escapeHtml(n.description)}</p>` : ''}
           <div class="event-actions">
             <button type="button" class="link-btn" data-edit-note="${escapeHtml(n.id)}">Sửa</button>
-            ${isGoogleSignedIn() ? `<button type="button" class="link-btn" data-push-note="${escapeHtml(n.id)}">Đẩy lên Google Cal</button>` : ''}
+            ${isGoogleSignedIn() ? `<button type="button" class="link-btn" data-push-note="${escapeHtml(n.id)}">${n.gcalEventId ? 'Cập nhật Google Cal' : 'Đẩy lên Google Cal'}</button>` : ''}
             <button type="button" class="link-btn danger" data-del-note="${escapeHtml(n.id)}">Xóa</button>
           </div>
         </article>
@@ -439,13 +466,7 @@ function renderSelectedDayPanel() {
     btn.addEventListener('click', () => openNoteModal(btn.dataset.editNote));
   });
   listEl.querySelectorAll('[data-del-note]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (confirm('Bạn có chắc muốn xóa ghi chú này?')) {
-        state.notes = deleteNote(btn.dataset.delNote);
-        renderAll();
-        showToast('Đã xóa ghi chú.');
-      }
-    });
+    btn.addEventListener('click', () => removeNote(btn.dataset.delNote));
   });
   listEl.querySelectorAll('[data-push-note]').forEach((btn) => {
     btn.addEventListener('click', () => handlePushSingleNoteToGCal(btn.dataset.pushNote));
@@ -512,10 +533,10 @@ function renderGCalStatusUI() {
     });
   });
 
-  const writeSelect = $('settingDefaultWriteCal');
-  const writable = calendars.filter((c) => c.canWrite);
-  writeSelect.innerHTML = (writable.length ? writable : calendars)
-    .map((c) => `<option value="${escapeHtml(c.id)}" ${state.settings.defaultWriteCalendarId === c.id ? 'selected' : ''}>${escapeHtml(c.summary)}</option>`)
+  const writeCalendarId = getWriteCalendarId();
+  $('settingDefaultWriteCal').innerHTML = calendars
+    .filter((c) => c.canWrite)
+    .map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === writeCalendarId ? 'selected' : ''}>${escapeHtml(c.summary)}</option>`)
     .join('');
 }
 
@@ -546,6 +567,22 @@ function jumpToIsoDate(iso) {
   renderAll();
 }
 
+/** App mở qua đêm: chuyển dấu "hôm nay" sang ngày mới, đi theo nếu đang xem hôm nay */
+function refreshIfDayChanged() {
+  const now = getTodaySolar();
+  if (now.iso === state.todayIso) return;
+  if (state.selectedIso === state.todayIso) {
+    const prev = parseIsoDate(state.todayIso);
+    if (state.viewYear === prev.year && state.viewMonth === prev.month) {
+      state.viewYear = now.year;
+      state.viewMonth = now.month;
+    }
+    state.selectedIso = now.iso;
+  }
+  state.todayIso = now.iso;
+  renderAll();
+}
+
 /* ==================== MODAL GHI CHÚ ==================== */
 
 function renderColorPicker() {
@@ -567,6 +604,23 @@ function renderColorPicker() {
   });
 }
 
+/** Ghi chú có giờ và ghi chú cả ngày dùng hai bộ mốc nhắc khác nhau */
+function renderRemindOptions(remindMinutes) {
+  const time = $('noteTime').value;
+  const options = time ? TIMED_REMIND_OPTIONS : ALL_DAY_REMIND_OPTIONS;
+  const minutes = getRemindMinutes({ time, remindMinutes });
+  const selected = options.some((o) => o.value === minutes) ? minutes : 30;
+  $('noteRemind').innerHTML = options
+    .map((o) => `<option value="${o.value}" ${o.value === selected ? 'selected' : ''}>${escapeHtml(o.label)}</option>`)
+    .join('');
+}
+
+const PUSH_HINTS = {
+  yearly_lunar: 'Tự quy đổi sang ngày Dương và tạo sự kiện cho 3 năm Âm lịch tới để điện thoại tự nhắc.',
+  yearly_solar: 'Tạo sự kiện kèm nhắc cho 3 năm tới trên Google Calendar.',
+  monthly_lunar: 'Tạo sự kiện kèm nhắc cho 12 tháng tới (gồm cả tháng nhuận) trên Google Calendar.'
+};
+
 function updateNoteLunarPreview() {
   const val = $('noteDate').value;
   if (!val) {
@@ -577,12 +631,8 @@ function updateNoteLunarPreview() {
   const info = getDayDetails(day, month, year);
   $('noteLunarPreview').textContent = `Âm lịch tương ứng: ${info.lunar.day}/${info.lunar.monthText} năm ${info.canChi.year} (${info.solar.dowName})`;
 
-  const rep = $('noteRepeat').value;
-  if (rep === 'yearly_lunar') {
-    $('pushGCalHint').textContent = 'Tự động quy đổi và đẩy sự kiện cho 3 năm Âm lịch liên tiếp lên Google Calendar để điện thoại tự nhắc!';
-  } else {
-    $('pushGCalHint').textContent = 'Tạo sự kiện kèm nhắc giờ trên Google Calendar để điện thoại tự đổ chuông.';
-  }
+  $('pushGCalHint').textContent = PUSH_HINTS[$('noteRepeat').value]
+    || 'Tạo sự kiện kèm nhắc giờ trên Google Calendar để điện thoại tự đổ chuông.';
 }
 
 function openNoteModal(editNoteId = null) {
@@ -593,12 +643,13 @@ function openNoteModal(editNoteId = null) {
   $('noteDate').value = existing?.solarDate || state.selectedIso;
   $('noteTime').value = existing?.time || '';
   $('noteRepeat').value = existing?.repeat || 'none';
-  $('noteRemind').value = String(existing?.remindMinutes ?? 30);
+  renderRemindOptions(existing?.remindMinutes);
   $('noteDesc').value = existing?.description || '';
   state.selectedNoteColor = existing?.color || NOTE_COLORS[0].hex;
   $('btnDeleteNote').classList.toggle('hidden', !existing);
 
-  const canPush = isGoogleSignedIn();
+  // Ghi chú đã liên kết Google thì tự cập nhật khi lưu, không cần tích chọn lại
+  const canPush = isGoogleSignedIn() && !existing?.gcalCalendarId;
   $('pushGCalWrapper').classList.toggle('hidden', !canPush);
   $('notePushGCal').checked = false;
 
@@ -614,22 +665,22 @@ async function handleNoteSubmit(e) {
   const solarDate = $('noteDate').value;
   if (!title || !solarDate) return;
 
-  const { year, month, day } = parseIsoDate(solarDate);
-  const lunar = convertSolar2Lunar(day, month, year);
-
-  const saved = upsertNote({
-    id: $('noteId').value || undefined,
-    title,
-    description: $('noteDesc').value,
-    solarDate,
-    lunarDay: lunar.day,
-    lunarMonth: lunar.month,
-    lunarLeap: lunar.isLeap,
-    repeat: $('noteRepeat').value,
-    time: $('noteTime').value,
-    remindMinutes: Number($('noteRemind').value),
-    color: state.selectedNoteColor
-  });
+  let saved;
+  try {
+    saved = upsertNote({
+      id: $('noteId').value || undefined,
+      title,
+      description: $('noteDesc').value,
+      solarDate,
+      repeat: $('noteRepeat').value,
+      time: $('noteTime').value,
+      remindMinutes: Number($('noteRemind').value),
+      color: state.selectedNoteColor
+    });
+  } catch (err) {
+    showToast(err.message, 'error'); // Giữ nguyên hộp thoại để không mất nội dung đang gõ
+    return;
+  }
 
   state.notes = loadNotes();
   const shouldPush = $('notePushGCal').checked && isGoogleSignedIn();
@@ -639,7 +690,35 @@ async function handleNoteSubmit(e) {
 
   if (shouldPush) {
     await handlePushSingleNoteToGCal(saved.id);
+  } else if (saved.gcalPending) {
+    if (isGoogleSignedIn()) await syncGoogleCalendarEvents();
+    else showToast('Sự kiện trên Google Calendar sẽ được cập nhật khi bạn kết nối lại.');
   }
+}
+
+async function removeNote(noteId) {
+  const note = state.notes.find((n) => n.id === noteId);
+  if (!note) return;
+  const isLinked = Boolean(note.gcalCalendarId || note.gcalEventId);
+  if (!confirm(isLinked
+    ? `Xóa ghi chú "${note.title}" và các sự kiện đã đẩy lên Google Calendar?`
+    : `Xóa ghi chú "${note.title}"?`)) return;
+
+  try {
+    if (isLinked) queueGCalDelete(note);
+    state.notes = deleteNote(noteId);
+  } catch (err) {
+    showToast(err.message, 'error');
+    return;
+  }
+  closeModal('modalNote');
+  renderAll();
+  if (isLinked && !isGoogleSignedIn()) {
+    showToast('Đã xóa ghi chú. Sự kiện trên Google Calendar sẽ được gỡ khi bạn kết nối lại.');
+    return;
+  }
+  showToast('Đã xóa ghi chú.');
+  if (isLinked) await syncGoogleCalendarEvents();
 }
 
 async function handlePushSingleNoteToGCal(noteId) {
@@ -650,22 +729,18 @@ async function handlePushSingleNoteToGCal(noteId) {
     return;
   }
   try {
-    state.isSyncingGCal = true;
-    renderGCalStatusUI();
-    const targetCal = state.settings.defaultWriteCalendarId || 'primary';
-    const yearsAhead = note.repeat === 'yearly_lunar' ? 3 : 1;
-    const created = await pushNoteToGoogleCalendar(targetCal, note, yearsAhead);
-    if (created[0]?.id) {
-      upsertNote({ ...note, gcalEventId: created[0].id, gcalCalendarId: targetCal });
-      state.notes = loadNotes();
-    }
-    await syncGoogleCalendarEvents();
-    showToast(`Đã đẩy ${created.length} sự kiện lên Google Calendar kèm nhắc giờ!`, 'success');
+    state.notes = updateNoteFields(noteId, {
+      gcalPending: true,
+      gcalCalendarId: note.gcalCalendarId || getWriteCalendarId()
+    });
   } catch (err) {
-    showToast(err.message || 'Không đẩy được lên Google Calendar.', 'error');
-  } finally {
-    state.isSyncingGCal = false;
-    renderAll();
+    showToast(err.message, 'error');
+    return;
+  }
+  await syncGoogleCalendarEvents();
+  const synced = state.notes.find((n) => n.id === noteId);
+  if (synced && !synced.gcalPending) {
+    showToast('Đã đẩy lên Google Calendar kèm nhắc giờ!', 'success');
   }
 }
 
@@ -692,14 +767,12 @@ async function handleGoogleConnect() {
       : calendars.filter((c) => c.primary).map((c) => c.id);
 
     state.settings = saveSettings({
-      selectedCalendarIds: finalSelected.length ? finalSelected : calendars.slice(0, 1).map((c) => c.id),
-      defaultWriteCalendarId: state.settings.defaultWriteCalendarId || calendars.find((c) => c.primary)?.id || 'primary'
+      selectedCalendarIds: finalSelected.length ? finalSelected : calendars.slice(0, 1).map((c) => c.id)
     });
-    saveGCalCache({ calendars });
-    state.gcalCache = loadGCalCache();
+    state.gcalCache = saveGCalCache({ calendars });
 
-    await syncGoogleCalendarEvents();
-    showToast(`Đã kết nối Google Calendar (${calendars.length} lịch).`, 'success');
+    const synced = await syncGoogleCalendarEvents();
+    if (synced) showToast(`Đã kết nối Google Calendar (${calendars.length} lịch).`, 'success');
   } catch (err) {
     showToast(err.message || 'Kết nối Google Calendar thất bại.', 'error');
   } finally {
@@ -708,38 +781,115 @@ async function handleGoogleConnect() {
   }
 }
 
-async function syncGoogleCalendarEvents() {
-  if (!isGoogleSignedIn()) return;
+/** Lịch sẽ nhận ghi chú mới: lịch đã chọn trong Cài đặt, nếu chưa chọn thì lịch chính */
+function getWriteCalendarId() {
+  const writable = (state.gcalCache.calendars || []).filter((c) => c.canWrite);
+  const target = writable.find((c) => c.id === state.settings.defaultWriteCalendarId)
+    || writable.find((c) => c.primary)
+    || writable[0];
+  return target?.id || 'primary';
+}
+
+async function pushPendingNote(note) {
+  let calendarId = note.gcalCalendarId || getWriteCalendarId();
+  let result;
+  try {
+    result = await syncNoteToGoogleCalendar(calendarId, note);
+  } catch (err) {
+    // Lịch cũ đã bị xóa hoặc thuộc tài khoản khác -> chuyển sang lịch mặc định hiện tại
+    if (err.status !== 404 || calendarId === getWriteCalendarId()) throw err;
+    calendarId = getWriteCalendarId();
+    result = await syncNoteToGoogleCalendar(calendarId, note);
+  }
+  // Nếu ghi chú vừa được sửa tiếp trong lúc đang đẩy thì vẫn để chờ cho lượt sau
+  const latest = loadNotes().find((n) => n.id === note.id);
+  state.notes = updateNoteFields(note.id, {
+    gcalPending: latest?.updatedAt !== note.updatedAt,
+    gcalEventId: result.eventIds[0] || null,
+    gcalCalendarId: calendarId,
+    gcalSyncedUntil: result.syncedUntil
+  });
+}
+
+/**
+ * Ghi chú lặp đã đẩy nhưng sắp hết các lần nhắc trên Google (còn dưới 6 tháng) thì cần đẩy tiếp.
+ * Ghi chú đẩy từ bản 1.0 chưa có gcalSyncedUntil và có thể thiếu lần nhắc nên cũng đẩy lại.
+ */
+function isRunningOut(note) {
+  if (!note.gcalEventId || !note.repeat || note.repeat === 'none') return false;
+  if (!note.gcalSyncedUntil) return true;
+  const { year, month, day } = getTodaySolar();
+  const limit = new Date(year, month - 1 + 6, day);
+  return note.gcalSyncedUntil < formatIsoDate(limit.getFullYear(), limit.getMonth() + 1, limit.getDate());
+}
+
+/** Đẩy các thay đổi còn chờ (thêm / sửa / xóa ghi chú). Trả về lỗi đầu tiên nếu có mục chưa xong. */
+async function flushPendingGCalChanges() {
+  let firstError = null;
+  const attempt = async (task) => {
+    try {
+      await task();
+    } catch (err) {
+      firstError ??= err;
+    }
+  };
+
+  for (const item of loadPendingGCalDeletes()) {
+    await attempt(async () => {
+      // Ghi chú đã được khôi phục từ bản sao lưu thì không gỡ sự kiện nữa
+      if (!loadNotes().some((n) => n.id === item.noteId)) await deleteNoteFromGoogleCalendar(item);
+      removePendingGCalDelete(item.noteId);
+    });
+  }
+  for (const note of loadNotes().filter((n) => n.gcalPending || isRunningOut(n))) {
+    await attempt(() => pushPendingNote(note));
+  }
+  return firstError;
+}
+
+let gcalSyncQueue = Promise.resolve();
+
+/** Đồng bộ lần lượt từng lượt để bấm nhiều lần liên tiếp không tạo sự kiện trùng. Trả về true nếu thành công. */
+function syncGoogleCalendarEvents() {
+  gcalSyncQueue = gcalSyncQueue.then(runGoogleCalendarSync);
+  return gcalSyncQueue;
+}
+
+async function runGoogleCalendarSync() {
+  if (!isGoogleSignedIn()) return false;
+  let ok = true;
   try {
     state.isSyncingGCal = true;
     renderGCalStatusUI();
-    let calendars = state.gcalCache.calendars || [];
-    if (calendars.length === 0) {
-      calendars = await fetchGoogleCalendars();
+    if (!state.gcalCache.calendars?.length) {
+      state.gcalCache = saveGCalCache({ calendars: await fetchGoogleCalendars() });
     }
+    const pendingError = await flushPendingGCalChanges();
     const events = await fetchGoogleEvents(
-      calendars,
+      state.gcalCache.calendars,
       state.settings.selectedCalendarIds || [],
       state.viewYear,
       state.viewMonth
     );
-    saveGCalCache({
-      calendars,
+    state.gcalCache = saveGCalCache({
+      calendars: state.gcalCache.calendars,
       events,
       lastSyncAt: Date.now()
     });
-    state.gcalCache = loadGCalCache();
+    if (pendingError) throw pendingError;
     checkAndTriggerNotifications({
       notes: state.notes,
       externalEvents: getAllExternalEvents(),
       settings: state.settings
     });
   } catch (err) {
+    ok = false;
     showToast(err.message || 'Lỗi đồng bộ Google Calendar.', 'error');
   } finally {
     state.isSyncingGCal = false;
     renderAll();
   }
+  return ok;
 }
 
 /* ==================== ĐỔI NGÀY DƯƠNG ↔ ÂM ==================== */
@@ -1011,15 +1161,11 @@ function bindEvents() {
   $('fabAddNote').addEventListener('click', () => openNoteModal());
   $('noteForm').addEventListener('submit', handleNoteSubmit);
   $('noteDate').addEventListener('change', updateNoteLunarPreview);
+  $('noteTime').addEventListener('change', () => renderRemindOptions(Number($('noteRemind').value)));
   $('noteRepeat').addEventListener('change', updateNoteLunarPreview);
   $('btnDeleteNote').addEventListener('click', () => {
     const id = $('noteId').value;
-    if (id && confirm('Xóa ghi chú này?')) {
-      state.notes = deleteNote(id);
-      closeModal('modalNote');
-      renderAll();
-      showToast('Đã xóa ghi chú.');
-    }
+    if (id) removeNote(id);
   });
 
   // Đổi ngày Dương ↔ Âm
@@ -1066,7 +1212,7 @@ function bindEvents() {
   // Nút Google Calendar trên thanh topbar
   $('btnGCalQuick').addEventListener('click', () => {
     if (isGoogleSignedIn()) {
-      syncGoogleCalendarEvents().then(() => showToast('Đã làm mới sự kiện Google Calendar!', 'success'));
+      syncGoogleCalendarEvents().then((ok) => ok && showToast('Đã làm mới sự kiện Google Calendar!', 'success'));
     } else if (state.settings.googleClientId) {
       syncSettingsModalFields();
       handleGoogleConnect();
@@ -1083,8 +1229,7 @@ function bindEvents() {
   });
   $('btnGoogleConnect').addEventListener('click', handleGoogleConnect);
   $('btnGoogleSyncNow').addEventListener('click', async () => {
-    await syncGoogleCalendarEvents();
-    showToast('Đã đồng bộ sự kiện Google Calendar!', 'success');
+    if (await syncGoogleCalendarEvents()) showToast('Đã đồng bộ sự kiện Google Calendar!', 'success');
   });
   $('btnGoogleDisconnect').addEventListener('click', () => {
     signOutGoogle();
@@ -1137,10 +1282,15 @@ function bindEvents() {
     if (!file) return;
     try {
       const text = await file.text();
-      const { importedCount } = importBackupJson(text);
+      const { importedCount, keptCount, icsCount } = importBackupJson(text);
       state.notes = loadNotes();
+      state.icsEvents = loadIcsEvents();
       renderAll();
-      showToast(`Đã nhập ${importedCount} ghi chú từ file JSON!`, 'success');
+      const details = [
+        icsCount ? `${icsCount} sự kiện .ics` : '',
+        keptCount ? `giữ nguyên ${keptCount} ghi chú trên máy đã mới hơn hoặc giống hệt` : ''
+      ].filter(Boolean).join(', ');
+      showToast(`Đã nhập ${importedCount} ghi chú${details ? ` (${details})` : ''}.`, 'success');
     } catch (err) {
       showToast(err.message || 'File JSON không hợp lệ.', 'error');
     }
@@ -1166,14 +1316,18 @@ function bindEvents() {
       if (parsed.length === 0) {
         showToast('Không tìm thấy sự kiện hợp lệ trong file .ics.', 'error');
       } else {
-        const merged = [...state.icsEvents, ...parsed];
+        const merged = mergeIcsEvents(state.icsEvents, parsed);
         saveIcsEvents(merged);
         state.icsEvents = merged;
         renderAll();
-        showToast(`Đã nhập ${parsed.length} sự kiện từ file .ics!`, 'success');
+        showToast(`Đã nhập ${parsed.length} lượt sự kiện từ file .ics!`, 'success');
+        const partialCount = parsed.filter((ev) => ev.recurrencePartial).length;
+        if (partialCount > 0) {
+          showToast(`${partialCount} sự kiện có kiểu lặp chưa hỗ trợ, chỉ hiện lần đầu tiên.`);
+        }
       }
     } catch (err) {
-      showToast('Không đọc được file .ics.', 'error');
+      showToast(err.message || 'Không đọc được file .ics.', 'error');
     }
     e.target.value = '';
   });
@@ -1194,19 +1348,20 @@ function init() {
   setupPwaInstallAndSw();
   renderAll();
 
-  // Kiểm tra nhắc việc khi mở app và mỗi 60 giây
-  checkAndTriggerNotifications({
-    notes: state.notes,
-    externalEvents: getAllExternalEvents(),
-    settings: state.settings
-  });
-  setInterval(() => {
+  // Cập nhật ngày mới & kiểm tra nhắc việc khi mở app, khi quay lại app và mỗi 60 giây
+  const tick = () => {
+    refreshIfDayChanged();
     checkAndTriggerNotifications({
       notes: state.notes,
       externalEvents: getAllExternalEvents(),
       settings: state.settings
     });
-  }, 60_000);
+  };
+  tick();
+  setInterval(tick, 60_000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') tick();
+  });
 }
 
 init();
