@@ -1,0 +1,45 @@
+name: Deploy Lịch Âm Dương PWA to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  verify-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài đặt Node.js để chạy kiểm thử Âm lịch
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Chạy kiểm thử tự động thuật toán Âm lịch & Ghi chú
+        run: node --test tests/lunar.test.mjs tests/storage.test.mjs
+
+      - name: Cấu hình GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Đóng gói artifact tĩnh
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+      - name: Triển khai lên GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

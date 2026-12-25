@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Lịch Âm Dương &amp; Ghi Chú Gia Đình</title>
+  <meta name="description" content="Xem Âm lịch Việt Nam và Dương lịch xen kẽ, ghi chú ngày giỗ lặp theo Âm lịch và đồng bộ Google Calendar. Cài đặt PWA trên điện thoại &amp; máy tính.">
+
+  <!-- PWA & iOS Safari Home Screen -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#b92b27">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Lịch Âm Dương">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Thanh tiêu đề & Điều hướng -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <img src="./icons/icon.svg" alt="" class="brand-icon" width="32" height="32">
+          <div class="brand-text">
+            <h1>Lịch Âm Dương</h1>
+            <span id="lunarMonthRange" class="brand-subtitle">Đang tải...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="month-nav" aria-label="Điều hướng tháng">
+        <button id="btnPrevMonth" class="icon-btn" title="Tháng trước (←)" aria-label="Tháng trước">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button id="btnMonthPicker" class="month-title-btn" title="Chọn nhanh tháng / năm">
+          <span id="currentMonthLabel">Tháng 12, 2026</span>
+        </button>
+        <button id="btnNextMonth" class="icon-btn" title="Tháng sau (→)" aria-label="Tháng sau">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button id="btnToday" class="btn btn-soft btn-sm">Hôm nay</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnInstallPwa" class="btn btn-accent btn-sm hidden" title="Thêm vào màn hình chính">
+          <span>Cài App</span>
+        </button>
+        <button id="btnGCalQuick" class="btn btn-soft btn-sm gcal-status-btn" title="Đồng bộ Google Calendar">
+          <span id="gcalStatusDot" class="status-dot"></span>
+          <span id="gcalStatusLabel">Google Cal</span>
+        </button>
+        <button id="btnSearch" class="icon-btn" title="Tìm kiếm &amp; Lịch sắp tới" aria-label="Tìm kiếm">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+        <button id="btnConverter" class="icon-btn" title="Đổi ngày Dương ↔ Âm" aria-label="Đổi ngày">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+        <button id="btnSettings" class="icon-btn" title="Cài đặt, Google Calendar &amp; Dữ liệu" aria-label="Cài đặt">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dải nhắc việc hôm nay & ngày mai (tự hiện nếu có sự kiện) -->
+    <section id="reminderStrip" class="reminder-strip hidden" aria-label="Nhắc việc sắp tới"></section>
+
+    <!-- Nội dung chính 2 cột (Desktop) / Xếp dọc (Mobile) -->
+    <main class="workspace">
+      <!-- Cột trái: Lưới lịch tháng Âm - Dương xen kẽ -->
+      <section class="calendar-panel card">
+        <div id="weekdayHeader" class="weekday-header"></div>
+        <div id="calendarGrid" class="calendar-grid" role="grid" aria-label="Lịch tháng Âm Dương"></div>
+        <div class="calendar-legend">
+          <span class="legend-item"><i class="dot dot-lunar-special"></i>Mùng 1 / Rằm / Lễ</span>
+          <span class="legend-item"><i class="dot dot-note"></i>Ghi chú / Ngày giỗ</span>
+          <span class="legend-item"><i class="dot dot-gcal"></i>Google Calendar</span>
+          <span class="legend-item"><i class="star-mark">✦</i>Ngày Hoàng đạo</span>
+        </div>
+      </section>
+
+      <!-- Cột phải: Chi tiết ngày đang chọn & Danh sách sự kiện xen kẽ -->
+      <aside class="detail-panel">
+        <!-- Thẻ thông tin ngày Dương + Âm chi tiết -->
+        <section id="dayHeroCard" class="day-hero card"></section>
+
+        <!-- Danh sách Ghi chú & Google Calendar xen kẽ của ngày đang chọn -->
+        <section class="events-panel card">
+          <div class="events-header">
+            <div>
+              <h2>Ghi chú &amp; Lịch trong ngày</h2>
+              <p id="selectedDateSub" class="muted small"></p>
+            </div>
+            <button id="btnAddNote" class="btn btn-primary btn-sm">+ Thêm ghi chú</button>
+          </div>
+          <div id="dayEventsList" class="events-list"></div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Nút thêm nhanh nổi trên di động -->
+    <button id="fabAddNote" class="fab" title="Thêm ghi chú mới" aria-label="Thêm ghi chú mới">+</button>
+
+    <!-- Banner hướng dẫn cài đặt PWA trên iOS Safari -->
+    <div id="iosInstallBanner" class="ios-banner hidden" role="status">
+      <div class="ios-banner-content">
+        <strong>Cài Lịch Âm Dương lên màn hình chính iPhone:</strong>
+        <span>Bấm biểu tượng <strong>Chia sẻ (Share)</strong> ở thanh dưới Safari, rồi chọn <strong>“Thêm vào MH chính”</strong>.</span>
+      </div>
+      <button id="btnCloseIosBanner" class="icon-btn" aria-label="Đóng">✕</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: THÊM / SỬA GHI CHÚ ==================== -->
+  <div id="modalNote" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="noteModalTitle">Thêm ghi chú mới</h3>
+        <button class="icon-btn modal-close" data-close="modalNote" aria-label="Đóng">✕</button>
+      </div>
+      <form id="noteForm" class="modal-body">
+        <input type="hidden" id="noteId">
+
+        <label class="field">
+          <span>Tiêu đề ghi chú *</span>
+          <input type="text" id="noteTitle" required maxlength="120" placeholder="Ví dụ: Giỗ Ông Nội, Đưa con đi khám, Cúng Rằm...">
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Ngày Dương lịch *</span>
+            <input type="date" id="noteDate" required>
+          </label>
+          <label class="field">
+            <span>Giờ (tùy chọn)</span>
+            <input type="time" id="noteTime">
+          </label>
+        </div>
+        <div id="noteLunarPreview" class="lunar-preview-pill"></div>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Lặp lại</span>
+            <select id="noteRepeat">
+              <option value="none">Không lặp lại</option>
+              <option value="yearly_lunar">Hàng năm theo Âm lịch (Ngày giỗ, sinh nhật âm)</option>
+              <option value="monthly_lunar">Hàng tháng theo Âm lịch (Mùng 1, Rằm...)</option>
+              <option value="yearly_solar">Hàng năm theo Dương lịch (Sinh nhật, kỷ niệm)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Nhắc trước</span>
+            <select id="noteRemind">
+              <option value="0">Đúng giờ</option>
+              <option value="15">15 phút</option>
+              <option value="30" selected>30 phút</option>
+              <option value="60">1 tiếng</option>
+              <option value="1440">1 ngày trước</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="field">
+          <span>Màu phân loại</span>
+          <div id="colorPicker" class="color-picker"></div>
+        </div>
+
+        <label class="field">
+          <span>Nội dung chi tiết</span>
+          <textarea id="noteDesc" rows="3" placeholder="Ghi chú thêm: địa điểm, đồ cần chuẩn bị..."></textarea>
+        </label>
+
+        <label id="pushGCalWrapper" class="checkbox-field hidden">
+          <input type="checkbox" id="notePushGCal">
+          <span>
+            <strong>Đẩy sang Google Calendar</strong>
+            <small id="pushGCalHint" class="muted block">Tạo sự kiện kèm nhắc giờ để điện thoại tự đổ chuông.</small>
+          </span>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" id="btnDeleteNote" class="btn btn-danger-ghost hidden">Xóa</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-soft" data-close="modalNote">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu ghi chú</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ĐỔI NGÀY DƯƠNG ↔ ÂM ==================== -->
+  <div id="modalConverter" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="converterTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="converterTitle">Đổi ngày Dương lịch ↔ Âm lịch</h3>
+        <button class="icon-btn modal-close" data-close="modalConverter" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tab-bar">
+          <button type="button" class="tab-btn active" data-conv-tab="s2l">Dương → Âm</button>
+          <button type="button" class="tab-btn" data-conv-tab="l2s">Âm → Dương</button>
+        </div>
+
+        <div id="convPanelS2L" class="conv-panel">
+          <label class="field">
+            <span>Chọn ngày Dương lịch</span>
+            <input type="date" id="convSolarInput">
+          </label>
+        </div>
+
+        <div id="convPanelL2S" class="conv-panel hidden">
+          <div class="field-row-3">
+            <label class="field">
+              <span>Ngày Âm</span>
+              <input type="number" id="convLunarDay" min="1" max="30" value="1">
+            </label>
+            <label class="field">
+              <span>Tháng Âm</span>
+              <input type="number" id="convLunarMonth" min="1" max="12" value="1">
+            </label>
+            <label class="field">
+              <span>Năm Âm</span>
+              <input type="number" id="convLunarYear" min="1900" max="2100" value="2026">
+            </label>
+          </div>
+          <label class="checkbox-field">
+            <input type="checkbox" id="convLunarLeap">
+            <span>Tháng nhuận (nếu năm đó có tháng nhuận tương ứng)</span>
+          </label>
+        </div>
+
+        <div id="convResultBox" class="conv-result"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" data-close="modalConverter">Đóng</button>
+          <button type="button" id="btnConvGoToDate" class="btn btn-primary">Xem ngày này trên lịch</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TÌM KIẾM & SỰ KIỆN SẮP TỚI ==================== -->
+  <div id="modalSearch" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="searchTitle">Tìm kiếm &amp; Lịch sắp tới</h3>
+        <button class="icon-btn modal-close" data-close="modalSearch" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <input type="search" id="searchInput" placeholder="Tìm tên ghi chú, ngày giỗ, sự kiện Google Calendar...">
+        </label>
+        <div id="searchResults" class="search-results"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CHỌN NHANH THÁNG / NĂM ==================== -->
+  <div id="modalMonthPicker" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="monthPickerTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="monthPickerTitle">Đi tới Tháng / Năm</h3>
+        <button class="icon-btn modal-close" data-close="modalMonthPicker" aria-label="Đóng">✕</button>
+      </div>
+      <form id="monthPickerForm" class="modal-body">
+        <div class="field-row">
+          <label class="field">
+            <span>Tháng</span>
+            <select id="pickMonth"></select>
+          </label>
+          <label class="field">
+            <span>Năm</span>
+            <input type="number" id="pickYear" min="1900" max="2100">
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-soft" data-close="modalMonthPicker">Hủy</button>
+          <button type="submit" class="btn btn-primary">Đi tới</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CÀI ĐẶT, GOOGLE CALENDAR & DỮ LIỆU ==================== -->
+  <div id="modalSettings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="settingsTitle">Cài đặt &amp; Đồng bộ Google Calendar</h3>
+        <button class="icon-btn modal-close" data-close="modalSettings" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body settings-sections">
+        <!-- Phần 1: Google Calendar -->
+        <section class="settings-box">
+          <h4>1. Kết nối Google Calendar (2 chiều)</h4>
+          <p class="muted small">
+            Kéo sự kiện từ lịch cá nhân &amp; <strong>Lịch Gia Đình dùng chung</strong> xen kẽ vào lịch Âm Dương, và đẩy ghi chú ngược lên Google Calendar để điện thoại tự đổ chuông.
+            Xem hướng dẫn tạo Client ID tại file <code>docs/GOOGLE_CALENDAR_SETUP.md</code>.
+          </p>
+          <label class="field">
+            <span>Google OAuth Client ID</span>
+            <input type="text" id="settingGoogleClientId" placeholder="xxxx-xxxx.apps.googleusercontent.com">
+          </label>
+          <div class="btn-row">
+            <button type="button" id="btnGoogleConnect" class="btn btn-primary btn-sm">Kết nối &amp; Đồng bộ Google</button>
+            <button type="button" id="btnGoogleSyncNow" class="btn btn-soft btn-sm hidden">Làm mới sự kiện</button>
+            <button type="button" id="btnGoogleDisconnect" class="btn btn-danger-ghost btn-sm hidden">Ngắt kết nối</button>
+          </div>
+          <p id="gcalLastSyncText" class="muted small"></p>
+
+          <div id="gcalCalendarsBox" class="gcal-calendars-box hidden">
+            <label class="field">
+              <span>Chọn các lịch Google muốn hiển thị xen kẽ:</span>
+              <div id="gcalCalendarCheckboxes" class="calendar-checkboxes"></div>
+            </label>
+            <label class="field">
+              <span>Lịch mặc định khi đẩy ghi chú mới lên Google Calendar:</span>
+              <select id="settingDefaultWriteCal"></select>
+            </label>
+          </div>
+        </section>
+
+        <!-- Phần 2: Thông báo -->
+        <section class="settings-box">
+          <h4>2. Nhắc việc &amp; Thông báo</h4>
+          <p class="muted small">
+            <strong>Cách hoạt động ổn định nhất trên GitHub Pages &amp; iPhone/Android:</strong>
+            Khi tạo ghi chú và chọn <em>Đẩy sang Google Calendar</em>, app Google Calendar trên điện thoại sẽ tự bắn thông báo hệ thống chuẩn giờ kể cả khi đóng web.
+            Bên dưới là lớp nhắc việc bổ sung ngay trong ứng dụng web này:
+          </p>
+          <label class="checkbox-field">
+            <input type="checkbox" id="settingNotifyMung1Ram">
+            <span>Tự động hiện nhắc ngày <strong>Mùng 1</strong> và <strong>Rằm</strong> (hôm nay &amp; ngày mai)</span>
+          </label>
+          <div class="btn-row">
+            <button type="button" id="btnEnableBrowserNotify" class="btn btn-soft btn-sm">Bật thông báo trình duyệt</button>
+            <span id="notifyPermissionStatus" class="muted small"></span>
+          </div>
+        </section>
+
+        <!-- Phần 3: Hiển thị -->
+        <section class="settings-box">
+          <h4>3. Hiển thị</h4>
+          <div class="field-row">
+            <label class="field">
+              <span>Giao diện sáng / tối</span>
+              <select id="settingTheme">
+                <option value="auto">Tự động theo máy</option>
+                <option value="light">Sáng (Giấy ấm)</option>
+                <option value="dark">Tối (Ban đêm)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Ngày đầu tuần</span>
+              <select id="settingWeekStart">
+                <option value="1">Thứ Hai (Chuẩn VN)</option>
+                <option value="0">Chủ Nhật</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <!-- Phần 4: Sao lưu & Nhập/Xuất .ics -->
+        <section class="settings-box">
+          <h4>4. Dữ liệu, Sao lưu &amp; File .ics (Không cần đăng nhập)</h4>
+          <p class="muted small">
+            Có thể xuất toàn bộ ghi chú (gồm cả ngày giỗ Âm lịch cho 3 năm tới) thành file <code>.ics</code> để nạp thẳng vào Lịch iPhone/Google, hoặc nhập file <code>.ics</code> từ Google Calendar vào đây để xem offline.
+          </p>
+          <div class="btn-row wrap">
+            <button type="button" id="btnExportJson" class="btn btn-soft btn-sm">Xuất sao lưu (.json)</button>
+            <button type="button" id="btnImportJson" class="btn btn-soft btn-sm">Nhập sao lưu (.json)</button>
+            <button type="button" id="btnExportIcs" class="btn btn-soft btn-sm">Xuất lịch 3 năm (.ics)</button>
+            <button type="button" id="btnImportIcs" class="btn btn-soft btn-sm">Nhập lịch Google/Apple (.ics)</button>
+            <button type="button" id="btnClearIcs" class="btn btn-danger-ghost btn-sm hidden">Xóa sự kiện .ics</button>
+          </div>
+          <input type="file" id="fileImportJson" accept=".json,application/json" class="hidden">
+          <input type="file" id="fileImportIcs" accept=".ics,text/calendar" class="hidden">
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast thông báo nổi -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

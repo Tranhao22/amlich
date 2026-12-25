@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c83e3b"/>
+      <stop offset="100%" stop-color="#8f1d1b"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Calendar card body -->
+  <rect x="86" y="106" width="340" height="316" rx="44" fill="#faf7f2"/>
+  <!-- Top binding rings -->
+  <rect x="156" y="74" width="28" height="64" rx="14" fill="url(#gold)"/>
+  <rect x="328" y="74" width="28" height="64" rx="14" fill="url(#gold)"/>
+  <!-- Header strip inside card -->
+  <path d="M86 150C86 125.7 105.7 106 130 106H382C406.3 106 426 125.7 426 150V182H86V150Z" fill="#a82724"/>
+  <!-- Crescent Moon + Sun emblem representing Âm & Dương -->
+  <circle cx="298" cy="276" r="56" fill="url(#gold)"/>
+  <path d="M242 222C206 228 180 259 180 296C180 338 214 372 256 372C281 372 303 360 317 342C298 348 276 344 260 329C238 308 235 274 251 248C257 238 265 229 275 223C264 220 253 220 242 222Z" fill="#b92b27"/>
+</svg>
