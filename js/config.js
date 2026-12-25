@@ -10,9 +10,8 @@ export const APP_CONFIG = {
   APP_NAME: 'Lịch Âm Dương',
   APP_VERSION: '1.0.0',
   TIMEZONE_OFFSET: 7, // Giờ Việt Nam (UTC+7)
-  // Dán Google OAuth 2.0 Web Client ID vào đây (tùy chọn), ví dụ:
-  // '1234567890-abcdefg.apps.googleusercontent.com'
-  DEFAULT_GOOGLE_CLIENT_ID: '',
+  // Google OAuth 2.0 Web Client ID (chỉ dùng Client ID công khai, KHÔNG lưu Client Secret)
+  DEFAULT_GOOGLE_CLIENT_ID: '184166616502-sg67jknedls0b6tklmbirkcik0ch07oh.apps.googleusercontent.com',
   GOOGLE_SCOPES: [
     'https://www.googleapis.com/auth/calendar.readonly',
     'https://www.googleapis.com/auth/calendar.events'
