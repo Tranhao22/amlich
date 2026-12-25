@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="auto">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -8,7 +8,7 @@
 
   <!-- PWA & iOS Safari Home Screen -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <meta name="theme-color" content="#b92b27">
+  <meta name="theme-color" content="#fff5dd">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -20,6 +20,80 @@
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
+  <!-- Bộ biểu tượng dùng chung: <svg class="icon"><use href="#i-ten"/></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3.5"/><path d="M3 10.5h18M8 3v4M16 3v4M7.5 14.5h2M11 14.5h2M14.5 14.5h2M7.5 17.5h2M11 17.5h2"/></symbol>
+    <symbol id="i-today" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3.5"/><path d="M3 10.5h18M8 3v4M16 3v4"/><path d="m9 15.5 2 2 4-4"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.6-4.6"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.4 2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9ZM10 20a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V9ZM14 3v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-9 5-14 15-14 0 10-5 15-12 15-2 0-3-1-3-1ZM4 21c2-5 5-8 10-10"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.3 5.3-5.3 2.3 2.3-5.3Z"/></symbol>
+    <symbol id="i-yinyang" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a4.5 4.5 0 0 1 0 9 4.5 4.5 0 0 0 0 9 9 9 0 0 1 0-18Z" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1.4" fill="var(--surface)" stroke="none"/><circle cx="12" cy="16.5" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  </svg>
+
+  <!-- Hình nền trang trí: màu lấy từ biến CSS nên tự đổi theo giao diện sáng / tối -->
+  <div class="scenery" aria-hidden="true">
+    <svg class="scene-mountains" viewBox="0 0 900 200" preserveAspectRatio="xMidYMax meet">
+      <path class="sc-mist" d="M0 200c90-16 150-86 214-82 34 2 52-58 96-62 40-4 56 52 98 56 46 4 66-34 112-26 60 10 74 62 140 70 80 10 150 22 240 44Z"/>
+      <path class="sc-mist" d="M150 200c60-8 110-52 160-46 44 6 70-28 118-20 62 10 90 46 160 50 60 4 110 8 150 16Z"/>
+    </svg>
+    <svg class="scene-pavilion" viewBox="0 0 420 300">
+      <g class="sc-foliage">
+        <circle cx="372" cy="34" r="44"/><circle cx="318" cy="22" r="32"/><circle cx="404" cy="92" r="36"/><circle cx="276" cy="14" r="20"/><circle cx="340" cy="66" r="24"/>
+      </g>
+      <g class="sc-foliage-light">
+        <circle cx="358" cy="22" r="22"/><circle cx="306" cy="14" r="15"/><circle cx="398" cy="78" r="17"/><circle cx="334" cy="58" r="11"/>
+      </g>
+      <path class="sc-branch" d="M420 190c-22-34-24-70-46-96-14-18-36-26-56-46M392 116c6-22 4-42-8-64"/>
+      <g class="sc-house">
+      <g class="sc-roof">
+        <path d="M228 74a5 5 0 1 1 10 0l-2 10h-6Z"/>
+        <path d="M233 82c12 22 38 34 72 38 8 1 14-3 18-10 0 14-9 21-22 21H165c-13 0-22-7-22-21 4 7 10 11 18 10 34-4 60-16 72-38Z"/>
+        <path d="M181 149h104c18 18 44 28 78 31 8 1 15-3 19-11 0 16-10 24-25 24H109c-15 0-25-8-25-24 4 8 11 12 19 11 34-3 60-13 78-31Z"/>
+      </g>
+      <g class="sc-wood">
+        <path d="M190 131h86v18h-86ZM124 193h10v62h-10ZM170 193h9v62h-9ZM287 193h9v62h-9ZM332 193h10v62h-10ZM118 232h64v5h-64ZM284 232h64v5h-64ZM118 243h64v4h-64ZM284 243h64v4h-64Z"/>
+        <path d="M104 255h258v10H104ZM88 265h290v13H88Z"/>
+      </g>
+      </g>
+    </svg>
+    <svg class="scene-hills" viewBox="0 0 1440 260" preserveAspectRatio="xMinYMax slice">
+      <path class="sc-hill-1" d="M0 112C200 34 380 60 560 130s340 82 560 6 250-90 320-76v200H0Z"/>
+      <path class="sc-hill-2" d="M0 166c180-58 320-44 520 20s340 62 560 6 270-84 360-62v130H0Z"/>
+      <path class="sc-hill-3" d="M0 206c160-48 330-22 520 26s390 26 580-4 260-62 340-38v70H0Z"/>
+      <path class="sc-ribbon" d="M0 128c200-74 380-50 560 18s340 80 560 6 250-86 320-72M0 182c180-56 320-42 520 20s340 60 560 6 270-82 360-60"/>
+    </svg>
+    <svg class="scene-lotus" viewBox="0 0 300 300">
+      <defs>
+        <linearGradient id="scPetalBack" x1="0" y1="0" x2="0" y2="1"><stop class="sc-stop-tip" offset="0"/><stop class="sc-stop-mid" offset="1"/></linearGradient>
+        <linearGradient id="scPetalFront" x1="0" y1="0" x2="0" y2="1"><stop class="sc-stop-mid" offset="0"/><stop class="sc-stop-base" offset="1"/></linearGradient>
+        <g id="scFlower">
+          <path class="sc-petal-back" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(-74) scale(1 0.86)"/><path class="sc-petal-back" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(74) scale(1 0.86)"/><path class="sc-petal-back" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(-50) scale(1 1)"/><path class="sc-petal-back" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(50) scale(1 1)"/><path class="sc-petal-back" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(-25) scale(1 1)"/><path class="sc-petal-back" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(25) scale(1 1)"/><path class="sc-petal-back" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(0) scale(1 1)"/>
+          <path class="sc-petal-front" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(-58) scale(1.05 0.7)"/><path class="sc-petal-front" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(58) scale(1.05 0.7)"/><path class="sc-petal-front" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(-33) scale(1.1 0.76)"/><path class="sc-petal-front" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(33) scale(1.1 0.76)"/><path class="sc-petal-front" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(-11) scale(1.05 0.72)"/><path class="sc-petal-front" d="M0 0C-20-18-20-56 0-84 20-56 20-18 0 0Z" transform="rotate(11) scale(1.05 0.72)"/>
+        </g>
+        <g id="scLotusGroup">
+          <path class="sc-stem" d="M92 300c4-60 0-110-6-150M196 300c-2-40 2-70 10-96M150 300c-4-30-6-54 0-80"/>
+          <path class="sc-leaf-back" d="M196 262c40-30 92-24 104 2-26 30-76 34-104-2ZM76 254c-36-32-74-28-92-6 20 30 64 38 92 6Z"/>
+          <path class="sc-leaf" d="M132 286c-44-34-100-26-120 4 30 26 88 30 120-4ZM132 288c30-38 92-40 124-10-28 34-90 40-124 10Z"/>
+          <path class="sc-leaf-vein" d="M128 286c-34-12-70-12-102 2M138 286c32-14 72-16 106-8"/>
+          <use href="#scFlower" x="0" y="0" transform="translate(86 158) rotate(-6)"/>
+          <use href="#scFlower" x="0" y="0" transform="translate(207 210) rotate(9) scale(.72)"/>
+          <use href="#scFlower" x="0" y="0" transform="translate(150 226) rotate(2) scale(.42)"/>
+        </g>
+      </defs>
+      <use href="#scLotusGroup"/>
+    </svg>
+    <svg class="scene-lotus is-right" viewBox="0 0 300 300"><use href="#scLotusGroup"/></svg>
+  </div>
+
   <div class="app-shell">
     <!-- Thanh tiêu đề & Điều hướng -->
     <header class="topbar">
@@ -34,35 +108,27 @@
       </div>
 
       <div class="month-nav" aria-label="Điều hướng tháng">
-        <button id="btnPrevMonth" class="icon-btn" title="Tháng trước (←)" aria-label="Tháng trước">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-        </button>
-        <button id="btnMonthPicker" class="month-title-btn" title="Chọn nhanh tháng / năm">
-          <span id="currentMonthLabel">Tháng 12, 2026</span>
-        </button>
-        <button id="btnNextMonth" class="icon-btn" title="Tháng sau (→)" aria-label="Tháng sau">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-        </button>
-        <button id="btnToday" class="btn btn-soft btn-sm">Hôm nay</button>
+        <div class="month-switch">
+          <button id="btnPrevMonth" class="icon-btn" title="Tháng trước (←)" aria-label="Tháng trước"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+          <button id="btnMonthPicker" class="month-title-btn" title="Chọn nhanh tháng / năm">
+            <svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>
+            <span id="currentMonthLabel">Tháng 12, 2026</span>
+          </button>
+          <button id="btnNextMonth" class="icon-btn" title="Tháng sau (→)" aria-label="Tháng sau"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+        </div>
+        <button id="btnToday" class="btn btn-pill btn-today"><svg class="icon" aria-hidden="true"><use href="#i-today"/></svg>Hôm nay</button>
       </div>
 
       <div class="topbar-actions">
-        <button id="btnInstallPwa" class="btn btn-accent btn-sm hidden" title="Thêm vào màn hình chính">
-          <span>Cài App</span>
-        </button>
-        <button id="btnGCalQuick" class="btn btn-soft btn-sm gcal-status-btn" title="Đồng bộ Google Calendar">
+        <button id="btnInstallPwa" class="btn btn-pill btn-accent hidden" title="Thêm vào màn hình chính"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Cài App</button>
+        <button id="btnGCalQuick" class="btn btn-pill gcal-status-btn" title="Đồng bộ Google Calendar">
           <span id="gcalStatusDot" class="status-dot"></span>
           <span id="gcalStatusLabel">Google Cal</span>
         </button>
-        <button id="btnSearch" class="icon-btn" title="Tìm kiếm &amp; Lịch sắp tới" aria-label="Tìm kiếm">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        </button>
-        <button id="btnConverter" class="icon-btn" title="Đổi ngày Dương ↔ Âm" aria-label="Đổi ngày">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-        </button>
-        <button id="btnSettings" class="icon-btn" title="Cài đặt, Google Calendar &amp; Dữ liệu" aria-label="Cài đặt">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </button>
+        <!-- Trên điện thoại, 3 nút dưới đây chuyển xuống thanh điều hướng dưới -->
+        <button id="btnConverter" class="btn btn-pill desktop-only" title="Đổi ngày Dương ↔ Âm"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg>Đổi ngày</button>
+        <button id="btnSearch" class="icon-btn desktop-only" title="Tìm kiếm &amp; Lịch sắp tới" aria-label="Tìm kiếm"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <button id="btnSettings" class="icon-btn desktop-only" title="Cài đặt, Google Calendar &amp; Dữ liệu" aria-label="Cài đặt"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
       </div>
     </header>
 
@@ -91,19 +157,26 @@
         <!-- Danh sách Ghi chú & Google Calendar xen kẽ của ngày đang chọn -->
         <section class="events-panel card">
           <div class="events-header">
-            <div>
+            <span class="icon-tile tone-gold"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></span>
+            <div class="events-heading">
               <h2>Ghi chú &amp; Lịch trong ngày</h2>
               <p id="selectedDateSub" class="muted small"></p>
             </div>
-            <button id="btnAddNote" class="btn btn-primary btn-sm">+ Thêm ghi chú</button>
+            <button id="btnAddNote" class="btn btn-pill btn-primary">+ Thêm ghi chú</button>
           </div>
           <div id="dayEventsList" class="events-list"></div>
         </section>
       </aside>
     </main>
 
-    <!-- Nút thêm nhanh nổi trên di động -->
-    <button id="fabAddNote" class="fab" title="Thêm ghi chú mới" aria-label="Thêm ghi chú mới">+</button>
+    <!-- Thanh điều hướng dưới (điện thoại) -->
+    <nav class="bottom-nav" aria-label="Điều hướng chính">
+      <button type="button" class="nav-tab" data-tab="calendar" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>Lịch</span></button>
+      <button type="button" class="nav-tab" data-tab="modalSearch"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Sắp tới</span></button>
+      <button type="button" id="navAddNote" class="nav-add" aria-label="Thêm ghi chú mới"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <button type="button" class="nav-tab" data-tab="modalConverter"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg><span>Đổi ngày</span></button>
+      <button type="button" class="nav-tab" data-tab="modalSettings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Cài đặt</span></button>
+    </nav>
 
     <!-- Banner hướng dẫn cài đặt PWA trên iOS Safari -->
     <div id="iosInstallBanner" class="ios-banner hidden" role="status">
@@ -188,7 +261,7 @@
   </div>
 
   <!-- ==================== MODAL: ĐỔI NGÀY DƯƠNG ↔ ÂM ==================== -->
-  <div id="modalConverter" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="converterTitle">
+  <div id="modalConverter" class="modal-backdrop modal-page hidden" role="dialog" aria-modal="true" aria-labelledby="converterTitle">
     <div class="modal-card">
       <div class="modal-header">
         <h3 id="converterTitle">Đổi ngày Dương lịch ↔ Âm lịch</h3>
@@ -239,7 +312,7 @@
   </div>
 
   <!-- ==================== MODAL: TÌM KIẾM & SỰ KIỆN SẮP TỚI ==================== -->
-  <div id="modalSearch" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+  <div id="modalSearch" class="modal-backdrop modal-page hidden" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
     <div class="modal-card modal-lg">
       <div class="modal-header">
         <h3 id="searchTitle">Tìm kiếm &amp; Lịch sắp tới</h3>
@@ -281,7 +354,7 @@
   </div>
 
   <!-- ==================== MODAL: CÀI ĐẶT, GOOGLE CALENDAR & DỮ LIỆU ==================== -->
-  <div id="modalSettings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div id="modalSettings" class="modal-backdrop modal-page hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card modal-lg">
       <div class="modal-header">
         <h3 id="settingsTitle">Cài đặt &amp; Đồng bộ Google Calendar</h3>

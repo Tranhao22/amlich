@@ -133,16 +133,34 @@ function getAllExternalEvents() {
   return [...gcalEvents, ...icsEvents];
 }
 
+function icon(name) {
+  return `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+}
+
 function openModal(id) {
   $(id)?.classList.remove('hidden');
+  updateActiveTab();
 }
 
 function closeModal(id) {
   $(id)?.classList.add('hidden');
+  updateActiveTab();
+}
+
+/** Thanh điều hướng dưới: sáng tab ứng với trang đang mở, không có trang nào mở thì là Lịch */
+function updateActiveTab() {
+  const openPage = document.querySelector('.modal-page:not(.hidden)')?.id || 'calendar';
+  document.querySelectorAll('.nav-tab').forEach((tab) => {
+    if (tab.dataset.tab === openPage) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  });
 }
 
 function applyTheme() {
   document.documentElement.dataset.theme = state.settings.theme || 'auto';
+  // Thanh trạng thái điện thoại cùng màu với nền trên cùng của app
+  document.querySelector('meta[name="theme-color"]').content =
+    getComputedStyle(document.documentElement).getPropertyValue('--bg-top').trim();
 }
 
 /* ==================== RENDER: THANH NHẮC VIỆC ==================== */
@@ -163,7 +181,7 @@ function renderReminderStrip() {
 
   strip.classList.remove('hidden');
   strip.innerHTML = `
-    <span class="small muted" style="font-weight:700;white-space:nowrap;">Nhắc việc:</span>
+    <span class="reminder-label">${icon('bell')}Nhắc việc</span>
     ${reminders.slice(0, 8).map((r) => `
       <button type="button" class="reminder-chip" data-jump-iso="${escapeHtml(r.date)}">
         <span class="reminder-chip-dot" style="background:${escapeHtml(r.color)}"></span>
@@ -327,6 +345,18 @@ function renderCalendarGrid() {
 
 /* ==================== RENDER: CHI TIẾT NGÀY & SỰ KIỆN XEN KẼ ==================== */
 
+function metaTile(tone, iconName, label, value, valueClass = '') {
+  return `
+    <div class="meta-item tone-${tone}">
+      ${icon(iconName)}
+      <div>
+        <span class="meta-label">${escapeHtml(label)}</span>
+        <span class="meta-val ${valueClass}">${escapeHtml(value)}</span>
+      </div>
+    </div>
+  `;
+}
+
 function renderSelectedDayPanel() {
   const { year, month, day } = parseIsoDate(state.selectedIso);
   const info = getDayDetails(day, month, year);
@@ -356,30 +386,18 @@ function renderSelectedDayPanel() {
     ` : ''}
 
     <div class="hero-meta-grid">
-      <div class="meta-item">
-        <span class="meta-label">Can Chi ngày</span>
-        <span class="meta-val">${escapeHtml(info.canChi.day)}</span>
-      </div>
-      <div class="meta-item">
-        <span class="meta-label">Can Chi tháng</span>
-        <span class="meta-val">${escapeHtml(info.canChi.month)}</span>
-      </div>
-      <div class="meta-item">
-        <span class="meta-label">Tiết khí</span>
-        <span class="meta-val">${escapeHtml(info.solarTerm.name)}${info.solarTerm.isStart ? ' (Bắt đầu)' : ''}</span>
-      </div>
-      <div class="meta-item">
-        <span class="meta-label">Trực / Ngày</span>
-        <span class="meta-val ${info.quality.isHoangDao ? 'good' : 'bad'}">${escapeHtml(info.quality.label)}</span>
-      </div>
+      ${metaTile('violet', 'calendar', 'Can Chi ngày', info.canChi.day)}
+      ${metaTile('green', 'leaf', 'Can Chi tháng', info.canChi.month)}
+      ${metaTile('gold', 'yinyang', 'Tiết khí', `${info.solarTerm.name}${info.solarTerm.isStart ? ' (Bắt đầu)' : ''}`)}
+      ${metaTile('blue', 'compass', 'Trực / Ngày', info.quality.label, info.quality.isHoangDao ? 'good' : 'bad')}
     </div>
 
-    <details class="gio-details">
-      <summary>✦ Xem 6 Giờ Hoàng Đạo trong ngày</summary>
+    <div class="gio-section">
+      <h3><span class="star-mark">✦</span> 6 Giờ Hoàng đạo trong ngày</h3>
       <div class="gio-chips">
         ${info.gioHoangDao.map((g) => `<span class="gio-chip">${escapeHtml(g.label)}</span>`).join('')}
       </div>
-    </details>
+    </div>
   `;
 
   $('selectedDateSub').textContent = `${day}/${month}/${year} (${info.lunar.day}/${info.lunar.monthText} Âm lịch)`;
@@ -395,9 +413,12 @@ function renderSelectedDayPanel() {
   const listEl = $('dayEventsList');
   if (combined.length === 0) {
     listEl.innerHTML = `
-      <div class="empty-state">
-        Chưa có ghi chú hay sự kiện Google Calendar nào trong ngày này.<br>
-        Bấm <strong>+ Thêm ghi chú</strong> để lưu lịch hoặc tạo ngày giỗ lặp theo Âm lịch.
+      <div class="empty-state has-icon">
+        <span class="icon-tile tone-gold">${icon('note')}</span>
+        <div>
+          Chưa có ghi chú hay sự kiện Google Calendar nào trong ngày này.
+          Bấm <strong>+ Thêm ghi chú</strong> để lưu lịch hoặc tạo ngày giỗ lặp theo Âm lịch.
+        </div>
       </div>
     `;
     return;
@@ -1090,7 +1111,40 @@ function setupPwaInstallAndSw() {
 
 /* ==================== GẮN SỰ KIỆN GIAO DIỆN ==================== */
 
+function openConverter() {
+  $('convSolarInput').value = state.selectedIso;
+  const { year, month, day } = parseIsoDate(state.selectedIso);
+  const lunar = convertSolar2Lunar(day, month, year);
+  $('convLunarDay').value = String(lunar.day);
+  $('convLunarMonth').value = String(lunar.month);
+  $('convLunarYear').value = String(lunar.year);
+  $('convLunarLeap').checked = lunar.isLeap;
+  updateConverterResult();
+  openModal('modalConverter');
+}
+
+function openSearch() {
+  $('searchInput').value = '';
+  renderSearchResults();
+  openModal('modalSearch');
+}
+
+function openSettings() {
+  syncSettingsModalFields();
+  openModal('modalSettings');
+}
+
 function bindEvents() {
+  // Thanh điều hướng dưới (điện thoại)
+  const openPage = { modalSearch: openSearch, modalConverter: openConverter, modalSettings: openSettings };
+  document.querySelectorAll('.nav-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.modal-page').forEach((m) => closeModal(m.id));
+      if (openPage[tab.dataset.tab]) openPage[tab.dataset.tab]();
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
   $('btnPrevMonth').addEventListener('click', () => shiftMonth(-1));
   $('btnNextMonth').addEventListener('click', () => shiftMonth(1));
   $('btnToday').addEventListener('click', () => jumpToIsoDate(getTodaySolar().iso));
@@ -1113,7 +1167,7 @@ function bindEvents() {
     if (e.target.matches('input, textarea, select')) return;
     if (document.querySelector('.modal-backdrop:not(.hidden)')) {
       if (e.key === 'Escape') {
-        document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.add('hidden'));
+        document.querySelectorAll('.modal-backdrop').forEach((m) => closeModal(m.id));
       }
       return;
     }
@@ -1129,7 +1183,7 @@ function bindEvents() {
   });
   document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) backdrop.classList.add('hidden');
+      if (e.target === backdrop) closeModal(backdrop.id);
     });
   });
 
@@ -1158,7 +1212,7 @@ function bindEvents() {
 
   // Thêm / Sửa / Xóa ghi chú
   $('btnAddNote').addEventListener('click', () => openNoteModal());
-  $('fabAddNote').addEventListener('click', () => openNoteModal());
+  $('navAddNote').addEventListener('click', () => openNoteModal());
   $('noteForm').addEventListener('submit', handleNoteSubmit);
   $('noteDate').addEventListener('change', updateNoteLunarPreview);
   $('noteTime').addEventListener('change', () => renderRemindOptions(Number($('noteRemind').value)));
@@ -1169,17 +1223,7 @@ function bindEvents() {
   });
 
   // Đổi ngày Dương ↔ Âm
-  $('btnConverter').addEventListener('click', () => {
-    $('convSolarInput').value = state.selectedIso;
-    const { year, month, day } = parseIsoDate(state.selectedIso);
-    const lunar = convertSolar2Lunar(day, month, year);
-    $('convLunarDay').value = String(lunar.day);
-    $('convLunarMonth').value = String(lunar.month);
-    $('convLunarYear').value = String(lunar.year);
-    $('convLunarLeap').checked = lunar.isLeap;
-    updateConverterResult();
-    openModal('modalConverter');
-  });
+  $('btnConverter').addEventListener('click', openConverter);
   document.querySelectorAll('[data-conv-tab]').forEach((tab) => {
     tab.addEventListener('click', () => {
       state.convMode = tab.dataset.convTab;
@@ -1202,9 +1246,7 @@ function bindEvents() {
 
   // Tìm kiếm & Sắp tới
   $('btnSearch').addEventListener('click', () => {
-    $('searchInput').value = '';
-    renderSearchResults();
-    openModal('modalSearch');
+    openSearch();
     setTimeout(() => $('searchInput').focus(), 60);
   });
   $('searchInput').addEventListener('input', renderSearchResults);
@@ -1217,16 +1259,12 @@ function bindEvents() {
       syncSettingsModalFields();
       handleGoogleConnect();
     } else {
-      syncSettingsModalFields();
-      openModal('modalSettings');
+      openSettings();
     }
   });
 
   // Cài đặt
-  $('btnSettings').addEventListener('click', () => {
-    syncSettingsModalFields();
-    openModal('modalSettings');
-  });
+  $('btnSettings').addEventListener('click', openSettings);
   $('btnGoogleConnect').addEventListener('click', handleGoogleConnect);
   $('btnGoogleSyncNow').addEventListener('click', async () => {
     if (await syncGoogleCalendarEvents()) showToast('Đã đồng bộ sự kiện Google Calendar!', 'success');

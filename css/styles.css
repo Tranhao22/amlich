@@ -3,79 +3,154 @@
    ========================================================================== */
 
 :root {
-  --bg: #faf7f2;
+  color-scheme: light;
+  --bg-top: #fff5dd;
+  --bg: #fdf1d6;
   --surface: #ffffff;
-  --surface-soft: #f3ede4;
-  --surface-hover: #efe7dc;
-  --border: #e6ddd0;
+  --surface-soft: #fcf6e9;
+  --surface-hover: #f8eed9;
+  --field: #fffdf8;
+  --band: #fdf0cb;
+  --border: #eee1c8;
   --text: #1f1b18;
-  --text-muted: #6e655c;
-  --accent: #b92b27;
-  --accent-strong: #961f1c;
-  --accent-soft: #fdecea;
-  --gold: #b45309;
-  --gold-soft: #fef3c7;
-  --blue: #2563eb;
-  --blue-soft: #eff6ff;
-  --green: #0f766e;
-  --green-soft: #f0fdfa;
-  --shadow: 0 8px 24px rgba(31, 27, 24, 0.06);
-  --radius: 16px;
+  --text-muted: #6b6055;
+  --accent: #b91c1c;
+  --accent-strong: #951717;
+  --accent-fill: #b91c1c; /* nền nút / ngày hôm nay, luôn đi với chữ trắng */
+  --accent-soft: #fde6e3;
+  --gold: #a84a08;
+  --gold-fill: #b45309;
+  --gold-soft: #fdeebf;
+  --blue: #1d5fd1;
+  --blue-soft: #e8f2fc;
+  --green: #14743a;
+  --green-soft: #ebf7ec;
+  --violet: #7130c9;
+  --violet-soft: #f6eefa;
+  --shadow: 0 8px 26px rgba(150, 104, 30, 0.1);
+  --radius: 18px;
   --radius-sm: 10px;
+  --nav-height: 0px;
   --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Hình nền trang trí */
+  --sc-hill-1: #fdeabb;
+  --sc-hill-2: #fbdf9c;
+  --sc-hill-3: #f8d27c;
+  --sc-ribbon: #fff4d4;
+  --sc-mist: #fbe9c4;
+  --sc-roof: #dd9450;
+  --sc-wood: #e0a76c;
+  --sc-foliage: #fbd76a;
+  --sc-foliage-light: #fde79c;
+  --sc-petal-tip: #ee8f98;
+  --sc-petal-mid: #f8bfc0;
+  --sc-petal-base: #fdeae4;
+  --sc-leaf: #8db87b;
+  --sc-leaf-back: #b0cf9b;
+  --sc-vein: #c6deb6;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] {
-    --bg: #141210;
-    --surface: #1e1b18;
-    --surface-soft: #282420;
-    --surface-hover: #322d28;
-    --border: #36302a;
-    --text: #f3ede4;
-    --text-muted: #a69c90;
-    --accent: #e05a55;
-    --accent-strong: #f0716c;
-    --accent-soft: rgba(224, 90, 85, 0.16);
-    --gold: #f59e0b;
-    --gold-soft: rgba(245, 158, 11, 0.16);
-    --blue: #60a5fa;
+    color-scheme: dark;
+    --bg-top: #1b1611;
+    --bg: #14110e;
+    --surface: #211c17;
+    --surface-soft: #2a241e;
+    --surface-hover: #352d25;
+    --field: #17130f;
+    --band: #332818;
+    --border: #3c332a;
+    --text: #f5eee3;
+    --text-muted: #b3a798;
+    --accent: #f0807a;
+    --accent-strong: #a92f2b;
+    --accent-fill: #c23b36;
+    --accent-soft: rgba(224, 90, 85, 0.18);
+    --gold: #f5b041;
+    --gold-fill: #b45309;
+    --gold-soft: rgba(245, 158, 11, 0.18);
+    --blue: #7db4fb;
     --blue-soft: rgba(96, 165, 250, 0.16);
-    --green: #2dd4bf;
-    --green-soft: rgba(45, 212, 191, 0.15);
+    --green: #4ade9b;
+    --green-soft: rgba(52, 211, 130, 0.14);
+    --violet: #c4a1f7;
+    --violet-soft: rgba(167, 139, 250, 0.16);
     --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --sc-hill-1: #2b2115;
+    --sc-hill-2: #352817;
+    --sc-hill-3: #423119;
+    --sc-ribbon: #6b5024;
+    --sc-mist: #251e17;
+    --sc-roof: #6a3a22;
+    --sc-wood: #573522;
+    --sc-foliage: #5e4717;
+    --sc-foliage-light: #7a5e20;
+    --sc-petal-tip: #b06872;
+    --sc-petal-mid: #8e5159;
+    --sc-petal-base: #6d4145;
+    --sc-leaf: #35502f;
+    --sc-leaf-back: #2b4127;
+    --sc-vein: #4d6d45;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #141210;
-  --surface: #1e1b18;
-  --surface-soft: #282420;
-  --surface-hover: #322d28;
-  --border: #36302a;
-  --text: #f3ede4;
-  --text-muted: #a69c90;
-  --accent: #e05a55;
-  --accent-strong: #f0716c;
-  --accent-soft: rgba(224, 90, 85, 0.16);
-  --gold: #f59e0b;
-  --gold-soft: rgba(245, 158, 11, 0.16);
-  --blue: #60a5fa;
+  color-scheme: dark;
+  --bg-top: #1b1611;
+  --bg: #14110e;
+  --surface: #211c17;
+  --surface-soft: #2a241e;
+  --surface-hover: #352d25;
+  --field: #17130f;
+  --band: #332818;
+  --border: #3c332a;
+  --text: #f5eee3;
+  --text-muted: #b3a798;
+  --accent: #f0807a;
+  --accent-strong: #a92f2b;
+  --accent-fill: #c23b36;
+  --accent-soft: rgba(224, 90, 85, 0.18);
+  --gold: #f5b041;
+  --gold-fill: #b45309;
+  --gold-soft: rgba(245, 158, 11, 0.18);
+  --blue: #7db4fb;
   --blue-soft: rgba(96, 165, 250, 0.16);
-  --green: #2dd4bf;
-  --green-soft: rgba(45, 212, 191, 0.15);
+  --green: #4ade9b;
+  --green-soft: rgba(52, 211, 130, 0.14);
+  --violet: #c4a1f7;
+  --violet-soft: rgba(167, 139, 250, 0.16);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --sc-hill-1: #2b2115;
+  --sc-hill-2: #352817;
+  --sc-hill-3: #423119;
+  --sc-ribbon: #6b5024;
+  --sc-mist: #251e17;
+  --sc-roof: #6a3a22;
+  --sc-wood: #573522;
+  --sc-foliage: #5e4717;
+  --sc-foliage-light: #7a5e20;
+  --sc-petal-tip: #b06872;
+  --sc-petal-mid: #8e5159;
+  --sc-petal-base: #6d4145;
+  --sc-leaf: #35502f;
+  --sc-leaf-back: #2b4127;
+  --sc-vein: #4d6d45;
 }
 
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
+html {
+  background: var(--bg);
+}
+
 html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 15px;
@@ -88,6 +163,113 @@ html, body {
 .muted { color: var(--text-muted); }
 .small { font-size: 0.85rem; }
 .block { display: block; }
+
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Bốn sắc màu dùng cho ô thông tin và ô biểu tượng */
+.tone-violet { --tone: var(--violet); --tone-soft: var(--violet-soft); }
+.tone-green { --tone: var(--green); --tone-soft: var(--green-soft); }
+.tone-gold { --tone: var(--gold); --tone-soft: var(--gold-soft); }
+.tone-blue { --tone: var(--blue); --tone-soft: var(--blue-soft); }
+
+.icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 1.1rem;
+}
+
+/* ==================== HÌNH NỀN TRANG TRÍ ==================== */
+
+.scenery {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(var(--bg-top), var(--bg));
+}
+
+.scenery svg {
+  position: absolute;
+}
+
+.scene-mountains {
+  top: 0;
+  left: 50%;
+  width: min(900px, 90vw);
+  transform: translateX(-32%);
+}
+
+.scene-pavilion {
+  top: 0;
+  right: 0;
+  width: clamp(190px, 21vw, 400px);
+}
+
+/* Ngôi đình chỉ hiện khi hai bên đủ rộng, không thì bị các thẻ che lấp */
+@media (max-width: 640px), (min-width: 961px) and (max-width: 1499px) {
+  .sc-house {
+    display: none;
+  }
+}
+
+.scene-hills {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(130px, 24vh, 240px);
+  overflow: visible;
+}
+
+.scene-lotus {
+  left: -14px;
+  bottom: 0;
+  width: clamp(130px, 15vw, 270px);
+}
+
+.scene-lotus.is-right {
+  display: none;
+  left: auto;
+  right: -14px;
+  transform: scaleX(-1);
+}
+
+.sc-mist { fill: var(--sc-mist); opacity: 0.6; }
+.sc-hill-1 { fill: var(--sc-hill-1); }
+.sc-hill-2 { fill: var(--sc-hill-2); }
+.sc-hill-3 { fill: var(--sc-hill-3); }
+.sc-ribbon { fill: none; stroke: var(--sc-ribbon); stroke-width: 2; }
+.sc-house { opacity: 0.8; }
+.sc-roof { fill: var(--sc-roof); }
+.sc-wood { fill: var(--sc-wood); }
+.sc-branch { fill: none; stroke: var(--sc-wood); stroke-width: 5; stroke-linecap: round; }
+.sc-foliage { fill: var(--sc-foliage); }
+.sc-foliage-light { fill: var(--sc-foliage-light); }
+.sc-petal-back { fill: url(#scPetalBack); }
+.sc-petal-front { fill: url(#scPetalFront); }
+.sc-stop-tip { stop-color: var(--sc-petal-tip); }
+.sc-stop-mid { stop-color: var(--sc-petal-mid); }
+.sc-stop-base { stop-color: var(--sc-petal-base); }
+.sc-leaf { fill: var(--sc-leaf); }
+.sc-leaf-back { fill: var(--sc-leaf-back); }
+.sc-leaf-vein { fill: none; stroke: var(--sc-vein); stroke-width: 2; stroke-linecap: round; }
+.sc-stem { fill: none; stroke: var(--sc-leaf); stroke-width: 5; stroke-linecap: round; }
 
 .app-shell {
   max-width: 1280px;
@@ -126,7 +308,7 @@ html, body {
 
 .brand-text h1 {
   margin: 0;
-  font-size: 1.08rem;
+  font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -144,18 +326,36 @@ html, body {
   gap: 6px;
 }
 
+.month-switch {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.month-switch .icon-btn {
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .month-title-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text);
   font-family: inherit;
   font-size: 1.12rem;
   font-weight: 700;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+  border-radius: 999px;
   cursor: pointer;
-  min-width: 156px;
-  text-align: center;
+  min-width: 176px;
   transition: background 0.15s, border-color 0.15s;
 }
 
@@ -195,8 +395,28 @@ html, body {
   font-size: 0.83rem;
 }
 
+.btn-pill {
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.87rem;
+  white-space: nowrap;
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-pill:hover {
+  background: var(--surface-soft);
+}
+
+.btn-today {
+  color: var(--gold);
+}
+
 .btn-primary {
-  background: var(--accent);
+  border-color: transparent;
+  background: var(--accent-fill);
   color: #fff;
 }
 
@@ -205,11 +425,13 @@ html, body {
 }
 
 .btn-accent {
-  background: var(--gold);
+  border-color: transparent;
+  background: var(--gold-fill);
   color: #fff;
 }
 
 .btn-accent:hover {
+  background: var(--gold-fill);
   filter: brightness(1.06);
 }
 
@@ -233,9 +455,10 @@ html, body {
 }
 
 .icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
   background: var(--surface);
   color: var(--text);
   border-color: var(--border);
@@ -279,9 +502,19 @@ html, body {
   margin-bottom: 14px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--accent);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
   scrollbar-width: thin;
+}
+
+.reminder-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--gold);
 }
 
 .reminder-chip {
@@ -327,18 +560,17 @@ html, body {
 .weekday-header {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
-  margin-bottom: 6px;
+  gap: 5px;
+  margin-bottom: 8px;
+  padding: 5px 0;
+  border-radius: var(--radius-sm);
+  background: var(--band);
 }
 
 .weekday-cell {
   text-align: center;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  padding: 4px 0;
-  letter-spacing: 0.03em;
 }
 
 .weekday-cell.is-sunday {
@@ -375,8 +607,8 @@ html, body {
 }
 
 .day-cell.other-month {
-  opacity: 0.42;
-  background: var(--bg);
+  opacity: 0.55;
+  background: var(--surface-soft);
 }
 
 .day-cell.is-today {
@@ -408,11 +640,11 @@ html, body {
 }
 
 .day-cell.is-today .solar-num {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #fff;
-  width: 25px;
-  height: 25px;
-  border-radius: 50%;
+  min-width: 27px;
+  height: 24px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -527,7 +759,6 @@ html, body {
 
 .day-hero {
   padding: 18px;
-  background: linear-gradient(155deg, var(--surface) 60%, var(--accent-soft) 140%);
 }
 
 .hero-top {
@@ -565,9 +796,8 @@ html, body {
 
 .hero-lunar-badge {
   text-align: right;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--accent-soft);
+  border-radius: 14px;
   padding: 8px 12px;
   min-width: 112px;
 }
@@ -605,53 +835,59 @@ html, body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  font-size: 0.82rem;
+  margin-top: 14px;
+  font-size: 0.88rem;
 }
 
 .meta-item {
-  background: var(--surface-soft);
-  border-radius: 9px;
-  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--tone-soft);
+}
+
+.meta-item .icon {
+  font-size: 1.15rem;
+  color: var(--tone);
 }
 
 .meta-label {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
 }
 
 .meta-val {
-  font-weight: 600;
+  display: block;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
 }
 
 .meta-val.good { color: var(--green); }
 .meta-val.bad { color: var(--text-muted); }
 
-.gio-details {
-  margin-top: 10px;
-}
-
-.gio-details summary {
-  font-size: 0.82rem;
-  font-weight: 600;
+.gio-section h3 {
+  margin: 14px 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
   color: var(--gold);
-  cursor: pointer;
-  user-select: none;
 }
 
 .gio-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
   margin-top: 8px;
 }
 
 .gio-chip {
-  font-size: 0.75rem;
-  padding: 3px 8px;
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 4px 10px;
   border-radius: 999px;
   background: var(--gold-soft);
   color: var(--gold);
@@ -667,9 +903,13 @@ html, body {
 .events-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 12px;
+}
+
+.events-heading {
+  flex: 1;
+  min-width: 0;
 }
 
 .events-header h2 {
@@ -688,9 +928,17 @@ html, body {
   gap: 10px;
 }
 
+.empty-state.has-icon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
 .empty-state {
   text-align: center;
-  padding: 24px 14px;
+  padding: 16px 14px;
+  background: var(--surface-soft);
   border: 1px dashed var(--border);
   border-radius: 12px;
   color: var(--text-muted);
@@ -797,31 +1045,71 @@ html, body {
   color: var(--accent);
 }
 
-/* ==================== FAB & IOS BANNER ==================== */
+/* ==================== THANH ĐIỀU HƯỚNG DƯỚI (ĐIỆN THOẠI) & BANNER IOS ==================== */
 
-.fab {
+.bottom-nav {
   display: none;
   position: fixed;
-  right: 18px;
-  bottom: max(20px, calc(12px + env(safe-area-inset-bottom)));
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  padding: 0 6px env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -6px 22px rgba(80, 52, 10, 0.12);
+}
+
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 100%;
+  padding: 0;
   border: none;
-  background: var(--accent);
-  color: #fff;
-  font-size: 1.7rem;
-  line-height: 1;
-  box-shadow: 0 8px 20px rgba(185, 43, 39, 0.38);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
   cursor: pointer;
-  z-index: 40;
+}
+
+.nav-tab .icon {
+  font-size: 1.15rem;
+}
+
+.nav-tab[aria-current="page"] {
+  color: var(--accent);
+}
+
+.nav-add {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent-fill);
+  color: #fff;
+  font-size: 1.3rem;
+  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.35);
+  cursor: pointer;
 }
 
 .ios-banner {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: calc(var(--nav-height) + max(12px, env(safe-area-inset-bottom)));
   max-width: 520px;
   margin: 0 auto;
   background: var(--surface);
@@ -929,7 +1217,7 @@ html, body {
   padding: 9px 11px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--field);
   color: var(--text);
   font-family: inherit;
   font-size: 0.92rem;
@@ -1133,7 +1421,7 @@ html, body {
 .toast-container {
   position: fixed;
   left: 50%;
-  bottom: max(22px, env(safe-area-inset-bottom));
+  bottom: calc(var(--nav-height) + max(22px, env(safe-area-inset-bottom)));
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -1174,8 +1462,50 @@ html, body {
 }
 
 @media (max-width: 640px) {
+  :root {
+    --nav-height: 64px;
+  }
+  .desktop-only {
+    display: none;
+  }
+  .bottom-nav {
+    display: grid;
+  }
   .app-shell {
-    padding: max(10px, env(safe-area-inset-top)) 10px max(86px, env(safe-area-inset-bottom));
+    /* Chừa chỗ cho thanh dưới và một khoảng hoa sen ở cuối trang */
+    padding: max(10px, env(safe-area-inset-top)) 10px calc(var(--nav-height) + env(safe-area-inset-bottom) + 96px);
+  }
+  .scene-hills {
+    height: 210px;
+  }
+  .scene-lotus {
+    bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) - 14px);
+    width: 112px;
+  }
+  .scene-lotus.is-right {
+    display: block;
+  }
+
+  /* Sắp tới / Đổi ngày / Cài đặt mở thành trang riêng phía trên thanh điều hướng */
+  .modal-page {
+    /* Lấn xuống dưới 20px để góc bo của thanh điều hướng không lộ hình nền */
+    bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) - 20px);
+    z-index: 45;
+    padding: 0 0 20px;
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+  .modal-page .modal-card {
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    padding-top: env(safe-area-inset-top);
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .modal-page .search-results {
+    max-height: none;
   }
   .topbar {
     gap: 8px;
@@ -1185,8 +1515,13 @@ html, body {
     width: 100%;
     justify-content: space-between;
   }
+  .month-switch {
+    flex: 1;
+  }
   .month-title-btn {
     flex: 1;
+    min-width: 0;
+    padding: 5px 4px;
     font-size: 1.04rem;
   }
   .calendar-panel {
@@ -1201,16 +1536,30 @@ html, body {
     border-radius: 10px;
   }
   .day-top-row {
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  .day-cell.is-today .solar-num {
+    min-width: 23px;
+    height: 20px;
+    border-radius: 7px;
+  }
+  .hoang-dao-star {
+    position: absolute;
+    top: 6px;
+    right: 4px;
   }
   .solar-num {
     font-size: 0.94rem;
   }
   .lunar-num {
-    font-size: 0.66rem;
+    font-size: 0.72rem;
   }
   .lunar-num.special {
-    padding: 1px 2px;
+    margin-left: -2px;
+    padding: 1px 3px;
+    font-size: 0.67rem;
     letter-spacing: -0.02em;
   }
   .lunar-prefix {
@@ -1222,10 +1571,27 @@ html, body {
   .cell-dots-mobile {
     display: flex;
   }
-  .fab {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+  .calendar-legend {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px 10px;
+    padding-left: 4px;
+  }
+  .day-hero {
+    padding: 14px;
+  }
+  .events-panel {
+    padding: 14px;
+  }
+  .events-header .icon-tile {
+    display: none;
+  }
+  .gio-chips {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .gio-chip {
+    padding: 5px 2px;
   }
   .field-row {
     grid-template-columns: 1fr;
